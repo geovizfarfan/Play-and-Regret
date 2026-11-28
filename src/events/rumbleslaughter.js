@@ -35,6 +35,26 @@ const jackpot = require('../utils/jackpot');
 const E = require('../utils/emojis');
 const { resolveEra, getEra, listEras, ERAS } = require('./rs_eras');
 
+// VELOURA owns the winner role + "deny if already won" setting for each
+// Rumble Slaughter room. Joining here is a button (not a reaction), so
+// VELOURA can't intercept it — look the setting up directly instead.
+// Returns the winner role id when this member must be blocked, else null.
+async function winnerDenyRole(channelId, member) {
+  if (!member || !process.env.VELOURA_DB_URL) return null;
+  try {
+    const { query } = require('../utils/velouraDb');
+    const res = await query(
+      'SELECT winner_role_id FROM rumble_slaughter_config WHERE channel_id = $1 AND deny_if_already_won = true AND winner_role_id IS NOT NULL',
+      [channelId]
+    );
+    const roleId = res.rows[0]?.winner_role_id;
+    return roleId && member.roles.cache.has(roleId) ? roleId : null;
+  } catch (err) {
+    console.error('[RS] winner-deny lookup failed (allowing entry):', err.message);
+    return null;
+  }
+}
+
 // ─── Constants ────────────────────────────────────────────────────────────────
 const JACKPOT_TAX     = 0.10; // 10% of winnings → jackpot
 const MIN_PLAYERS     = 3;
@@ -1383,6 +1403,11 @@ module.exports = {
         }
       }
 
+      const deniedRole = await winnerDenyRole(channelId, interaction.member);
+      if (deniedRole) {
+        return interaction.reply({ content: `<:wrong:1495666083594502174> You already have <@&${deniedRole}> — you can't re-enter this battle.`, ephemeral: true });
+      }
+
       await interaction.deferUpdate();
       const bal = await guildEconomy.getBalance(game.guildId, interaction.user.id);
       if (bal < game.bet) {
@@ -1846,6 +1871,11 @@ It will affect your duels in the next Rumble Slaughter match.`,
     if (game.players.find(p => p.user_id === message.author.id)) return message.reply('<a:Warning:1497476844860215366> You\'re already in!');
 
     const member = message.member || await message.guild.members.fetch(message.author.id).catch(() => null);
+
+    const deniedRole = await winnerDenyRole(message.channel.id, member);
+    if (deniedRole) {
+      return message.channel.send(`<:wrong:1495666083594502174> **${message.author.username}** already has <@&${deniedRole}> — you can't re-enter this battle.`);
+    }
 
     // Role-restricted match check
     if (game.roleRestrict) {
