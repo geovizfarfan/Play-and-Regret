@@ -35,28 +35,6 @@ const jackpot = require('../utils/jackpot');
 const E = require('../utils/emojis');
 const { resolveEra, getEra, listEras, ERAS } = require('./rs_eras');
 
-// Weekly-wheel participation: joining a match logs the player in VELOURA's
-// game_participation (one row per match). The host never counts for their own game.
-async function logParticipation(game, user) {
-  if (!process.env.VELOURA_DB_URL || !game?.message || user.id === game.hostId) return;
-  try {
-    const { query } = require('../utils/velouraDb');
-    const msg = game.message;
-    await query(
-      `INSERT INTO game_participation (guild_id, game_key, game_link, game_name, user_id, username, logged_by)
-       VALUES ($1,$2,$3,$4,$5,$6,'auto') ON CONFLICT (guild_id, game_key, user_id) DO NOTHING`,
-      [game.guildId, msg.id, msg.url, `Rumble Slaughter (${new Date().toISOString().slice(0, 10)})`, user.id, user.username]
-    );
-  } catch (err) { console.error('[RS] participation log failed:', err.message); }
-}
-async function unlogParticipation(game, userId) {
-  if (!process.env.VELOURA_DB_URL || !game?.message) return;
-  try {
-    const { query } = require('../utils/velouraDb');
-    await query('DELETE FROM game_participation WHERE guild_id=$1 AND game_key=$2 AND user_id=$3', [game.guildId, game.message.id, userId]);
-  } catch {}
-}
-
 // VELOURA owns the winner role + "deny if already won" setting for each
 // Rumble Slaughter room. Joining here is a button (not a reaction), so
 // VELOURA can't intercept it — look the setting up directly instead.
@@ -1439,7 +1417,6 @@ module.exports = {
       await guildEconomy.removeFunds(game.guildId, interaction.user.id, interaction.user.username, game.bet, 'Rumble Slaughter entry');
       const player = await ensureRSUser(interaction.user.id, interaction.user.username);
       game.players.push(player);
-      logParticipation(game, interaction.user);
 
       if (game.scheduleId) {
         await db.run(
@@ -1935,7 +1912,6 @@ It will affect your duels in the next Rumble Slaughter match.`,
     if (assignedTeam === 'A') game.teamA.push(player);
     if (assignedTeam === 'B') game.teamB.push(player);
     game.players.push(player);
-    logParticipation(game, message.author);
 
     if (game.scheduleId) {
       await db.run('INSERT INTO rs_schedule_players (schedule_id, user_id, username) VALUES (?, ?, ?) ON CONFLICT DO NOTHING',
@@ -1979,7 +1955,6 @@ It will affect your duels in the next Rumble Slaughter match.`,
     await guildEconomy.addFunds(game.guildId, target.id, target.username, game.bet, 'Removed from Rumble Slaughter by host').catch(() => {});
     if (game.scheduleId) {
       await db.run('DELETE FROM rs_schedule_players WHERE schedule_id = ? AND user_id = ?', [game.scheduleId, target.id]).catch(() => {});
-      unlogParticipation(game, target.id);
     }
 
     if (game.message?.embeds?.[0]) {
