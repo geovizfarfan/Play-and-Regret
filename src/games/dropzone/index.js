@@ -684,6 +684,13 @@ async function handleSlash(interaction, commandName) {
       const embed = new EmbedBuilder().setColor(LAVENDER).setTitle('📜 Admin Spawn & Gift Log').setDescription(lines.join('\n').slice(0, 4000)).setFooter({ text: `Last ${rows.length} actions` });
       return interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     }
+    if (sub === 'giftlist') {
+      if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can see the gifting list.', ephemeral: true });
+      const rows = await db.all('SELECT user_id, collectors FROM dropzone_gift_permissions WHERE guild_id = ?', [interaction.guild.id]);
+      if (!rows.length) return interaction.reply({ content: 'Nobody is on the gifting list yet. Add someone with `/cards-admin giftpermission`.', ephemeral: true });
+      const lines = rows.map(r => `<@${r.user_id}> — Collectors: **${r.collectors ? 'yes' : 'no'}**`);
+      return interaction.reply({ embeds: [new EmbedBuilder().setColor(LAVENDER).setTitle('<a:gift:1552714840861179974> Card Gifting List').setDescription(lines.join('\n').slice(0, 4000)).setFooter({ text: '1 gift per 24 hours each' })], ephemeral: true });
+    }
     if (sub === 'giftpermission') {
       if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can change the gifting list.', ephemeral: true });
       const target = interaction.options.getUser('user');
