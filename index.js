@@ -736,7 +736,7 @@ client.on('interactionCreate', async (interaction) => {
         case 'recap':       return await rgModule.recap(interaction);
       }
     }
-    if (['sins','transfer','beg','leaderboard','profile','give','take','grantsins','taxcalc'].includes(commandName))
+    if (['sins','transfer','beg','leaderboard','profile','give','take','grantsins'].includes(commandName))
       return await economyModule.handleSlash(interaction, commandName);
 
     // Betting
@@ -907,7 +907,7 @@ client.on('messageCreate', async (message) => {
   try {
     if (['daily','cleanse','confess'].includes(command))
       return await dailyModule.handleCommand(message, args, command);
-    if (['balance','bal','sins','give','take','transfer','beg','leaderboard','lb','stats','profile','grantsins','richest','taxcalc','history','guide','faq','help'].includes(command))
+    if (['balance','bal','sins','give','take','transfer','beg','leaderboard','lb','stats','profile','grantsins','richest','history','guide','faq','help'].includes(command))
       return await economyModule.handleCommand(message, args, command);
 
     if (command === 'gamble')

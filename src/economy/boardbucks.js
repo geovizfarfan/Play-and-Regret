@@ -132,7 +132,6 @@ module.exports = {
     switch (command) {
       case 'balance': case 'bal': case 'sins':             return this.balance(message, args);
       case 'give':                             return this.give(message, args);
-      case 'taxcalc':                          return this.taxcalc(message, args);
       case 'history':                           return this.history(message, args);
       case 'guide': case 'faq': case 'help':   return this.guide(message);
       case 'take':                             return this.take(message, args);
@@ -441,45 +440,6 @@ the shame is still fresh. <a:pray:1495665631775817778>`)
     return message.channel.send(`<a:calendar:1479266779837632562> <@${message.author.id}> **Daily sins Claimed!**\n<a:moneybag:1479268556687540345> ${msgFn(result.amount.toLocaleString())}${weeklyLine}`);
   },
 
-  // ── Tax Calculator ───────────────────────────────────────────────────────────
-  async taxcalc(message, args) {
-    const want = parseInt(args[0]);
-    if (isNaN(want) || want <= 0) return message.reply(`${E.ERROR} Usage: \`!taxcalc <amount you want them to receive>\``);
-    // Work backwards: received = sent - tax, tax = min(1000, sent * 0.10)
-    // If sent * 0.10 <= 1000: received = sent * 0.90 → sent = received / 0.90
-    // If sent * 0.10 > 1000 (sent > 10000): received = sent - 1000 → sent = received + 1000
-    let mustSend;
-    const rawSend = Math.ceil(want / 0.90);
-    if (rawSend * 0.10 <= 10000) {
-      mustSend = rawSend;
-    } else {
-      mustSend = want + 10000;
-    }
-    const tax      = Math.min(1000, Math.floor(mustSend * 0.10));
-    const received = mustSend - tax;
-    const dismissRow = new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId('dismiss_taxcalc').setLabel('Dismiss').setStyle(ButtonStyle.Secondary)
-    );
-    const reply = await message.reply({ embeds: [
-      new EmbedBuilder().setColor('#C9B1FF')
-        .setTitle('<a:SINS:1522338223613804724> Tax Calculator')
-        .setDescription(
-          `*To deliver **${want.toLocaleString()} Sins** after tax:*\n\n` +
-          `<a:moneybag:1479268556687540345> **You need to send:** ${mustSend.toLocaleString()} Sins\n` +
-          `<:wrong:1495666083594502174> **Tax (10%):** ${tax.toLocaleString()} Sins\n` +
-          `<:checkmark:1495666088417956002> **They receive:** ${received.toLocaleString()} Sins`
-        )
-        .setFooter({ text: 'Tax is capped at 10,000 Sins max.' })
-    ], components: [dismissRow] });
-    const collector = reply.createMessageComponentCollector({ time: 60000 });
-    collector.on('collect', async i => {
-      if (i.customId === 'dismiss_taxcalc') {
-        await reply.delete().catch(() => {});
-        await i.deferUpdate().catch(() => {});
-      }
-    });
-  },
-
   // ── Server Guide / FAQ ───────────────────────────────────────────────────────
   async guide(message) {
     const embeds = [
@@ -503,7 +463,6 @@ the shame is still fresh. <a:pray:1495665631775817778>`)
           { name: '`!profile`', value: 'Your private stats — total earned, spent, game history. Only you see this.', inline: false },
           { name: '`!history`', value: 'Last 20 transactions with amounts, reasons and timestamps.', inline: false },
           { name: '`!give @user 500`', value: 'Send Sins to someone. They get exactly the amount you type; 10% tax (capped at 10,000) is added on top and goes to the jackpot. Shows a confirm/cancel preview.', inline: false },
-          { name: '`!taxcalc 900`', value: 'Reverse tax calculator — "I want them to receive 900, how much do I send?" Dismissable.', inline: false },
           { name: '`!drop`', value: 'Staff drops Sins in the channel — first to click claims them. Tax free.', inline: false },
         ),
 
