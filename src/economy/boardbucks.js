@@ -175,7 +175,7 @@ module.exports = {
     ]});
   },
 
-  // ── Give (anyone → anyone, 10% jackpot tax, confirm/cancel) ─────────────────
+  // ── Give (anyone → anyone, 10% jackpot tax added on top, confirm/cancel) ─────────────────
   async give(message, args) {
     const target = message.mentions?.users?.first() || null;
     const amount = parseInt(args[1]);
@@ -184,11 +184,12 @@ module.exports = {
     if (target.id === message.author.id) return message.reply(`${E.ERROR} You cannot give sins to yourself!`);
 
     const guildId = message.guild.id;
-    const senderBal = await guildEconomy.getBalance(guildId, message.author.id);
-    if (senderBal < amount) return message.reply(`${E.ERROR} You only have **${senderBal.toLocaleString()} sins**!`);
-
+    // The amount typed is what the recipient gets; the 10% tax is added on top of it.
     const tax      = Math.min(10000, Math.max(1, Math.floor(amount * 0.10)));
-    const received = amount - tax;
+    const received = amount;
+    const total    = amount + tax;
+    const senderBal = await guildEconomy.getBalance(guildId, message.author.id);
+    if (senderBal < total) return message.reply(`${E.ERROR} You need **${total.toLocaleString()} sins** (${amount.toLocaleString()} + ${tax.toLocaleString()} tax) but only have **${senderBal.toLocaleString()}**!`);
 
     // Show preview with confirm/cancel
     const confirmRow = new ActionRowBuilder().addComponents(
@@ -203,7 +204,7 @@ module.exports = {
           `**Recipient:** ${target.username}\n` +
           `**They receive:** ${received.toLocaleString()} sins\n` +
           `**Tax (10%):** ${tax.toLocaleString()} sins\n` +
-          `**Total cost:** ${amount.toLocaleString()} sins`
+          `**Total cost:** ${total.toLocaleString()} sins`
         )
     ], components: [confirmRow] });
   },
@@ -212,11 +213,13 @@ module.exports = {
     const target = await client.users.fetch(targetId).catch(() => null);
     if (!target) return replyFn(`${E.ERROR} User not found.`);
     const sender = await client.users.fetch(senderId).catch(() => null);
-    const senderBal = await guildEconomy.getBalance(guildId, senderId);
-    if (senderBal < amount) return replyFn(`${E.ERROR} You no longer have enough sins!`);
+    // `amount` is what the recipient receives; tax is on top.
     const tax      = Math.min(10000, Math.max(1, Math.floor(amount * 0.10)));
-    const received = amount - tax;
-    await guildEconomy.removeFunds(guildId, senderId, sender?.username, amount, `Give to ${target.username}`);
+    const received = amount;
+    const total    = amount + tax;
+    const senderBal = await guildEconomy.getBalance(guildId, senderId);
+    if (senderBal < total) return replyFn(`${E.ERROR} You no longer have enough sins!`);
+    await guildEconomy.removeFunds(guildId, senderId, sender?.username, total, `Give to ${target.username}`);
     await guildEconomy.addFunds(guildId, targetId, target.username, received, `Gift from sender`);
     const jackpot = require('../utils/jackpot');
     await jackpot.addToDrawFund(tax).catch(() => {});
@@ -499,7 +502,7 @@ the shame is still fresh. <a:pray:1495665631775817778>`)
           { name: '`!balance`', value: 'See your Sins and Regret publicly. Use `!balance @user` to check someone else.', inline: false },
           { name: '`!profile`', value: 'Your private stats — total earned, spent, game history. Only you see this.', inline: false },
           { name: '`!history`', value: 'Last 20 transactions with amounts, reasons and timestamps.', inline: false },
-          { name: '`!give @user 500`', value: 'Send Sins to someone. 10% tax (capped at 10,000) goes to the jackpot. Shows a confirm/cancel preview.', inline: false },
+          { name: '`!give @user 500`', value: 'Send Sins to someone. They get exactly the amount you type; 10% tax (capped at 10,000) is added on top and goes to the jackpot. Shows a confirm/cancel preview.', inline: false },
           { name: '`!taxcalc 900`', value: 'Reverse tax calculator — "I want them to receive 900, how much do I send?" Dismissable.', inline: false },
           { name: '`!drop`', value: 'Staff drops Sins in the channel — first to click claims them. Tax free.', inline: false },
         ),
@@ -541,7 +544,7 @@ the shame is still fresh. <a:pray:1495665631775817778>`)
       new EmbedBuilder().setColor('#D8B4FE')
         .setTitle('<:pd_zPurple_Pin:1495665628672037046> FAQ')
         .addFields(
-          { name: 'Why did I receive less Sins from a give?', value: 'A 10% tax is deducted before you receive Sins. Use `!taxcalc 900` to calculate exactly how much the sender needs to send.', inline: false },
+          { name: 'Why did I receive less Sins from a give?', value: 'The sender pays a 10% tax on top of what they give, so you always receive the full amount they typed.', inline: false },
           { name: 'What is Regret and does it do anything?', value: 'Regret goes up when you do risky things. In Regret Games, high Regret players die first. Use `/cleanse` to try to reduce it.', inline: false },
           { name: 'Where did my Sins go?', value: 'Use `!history` to see every transaction with amounts, reasons and timestamps.', inline: false },
           { name: 'Can I give Sins to anyone?', value: 'Yes — any member can use `!give @user amount`. You cannot give to yourself and cannot send more than you have.', inline: false },
