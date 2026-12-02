@@ -515,10 +515,10 @@ async function awardXP(userId, username, amount) {
   // Level-up unlock announcements (returned so caller can post in channel)
   const levelUnlocks = [];
   if (oldLevel < 10 && level >= 10) {
-    levelUnlocks.push(`<a:confetti:1495667283870089307> **${username}** hit **level 10** and unlocked **animated emojis**! Use \`!pickemoji\` to choose your arena emoji. ✨`);
+    levelUnlocks.push(`<a:confetti:1495667283870089307> <@${userId}> hit **level 10** and unlocked **animated emojis**! Use \`!pickemoji\` to choose your arena emoji. ✨`);
   }
   if (oldLevel < 20 && level >= 20) {
-    levelUnlocks.push(`<a:confetti:1495667283870089307> **${username}** hit **level 20** and unlocked a **second emoji slot**! Use \`!addemoji\` to set it.`);
+    levelUnlocks.push(`<a:confetti:1495667283870089307> <@${userId}> hit **level 20** and unlocked a **second emoji slot**! Use \`!addemoji\` to set it.`);
   }
 
   // Grant backpacks
@@ -1022,7 +1022,7 @@ async function runGame(channel, game) {
 
     if (xpResult?.backpacksToGrant?.length) {
       for (const type of xpResult.backpacksToGrant) {
-        postGameMilestones.push(`🎒 **${getDisplayName(p)}** earned a **${type} backpack**! Use \`!openbackpack ${type}\` to open it.`);
+        postGameMilestones.push(`🎒 <@${p.user_id}> earned a **${type} backpack**! Use \`!openbackpack ${type}\` to open it.`);
       }
     }
     if (xpResult?.levelUnlocks?.length) {
@@ -1143,7 +1143,7 @@ async function runGame(channel, game) {
 
     if (xpResult?.backpacksToGrant?.length) {
       for (const type of xpResult.backpacksToGrant) {
-        postGameMilestones.push(`🎒 **${getDisplayName(winner)}** earned a **${type} backpack**! Use \`!openbackpack ${type}\` to open it.`);
+        postGameMilestones.push(`🎒 <@${winner.user_id}> earned a **${type} backpack**! Use \`!openbackpack ${type}\` to open it.`);
       }
     }
     if (xpResult?.levelUnlocks?.length) {
