@@ -54,8 +54,13 @@ async function setPingRole(guildId, roleId) {
 }
 
 // ── Gift permission tier — lets specific non-admin members gift too ───────
-async function grantGiftPermission(guildId, userId) {
-  await db.run('INSERT INTO dropzone_gift_permissions (guild_id, user_id) VALUES (?, ?) ON CONFLICT (guild_id, user_id) DO NOTHING', [guildId, userId]);
+async function grantGiftPermission(guildId, userId, collectors = false) {
+  await db.run('INSERT INTO dropzone_gift_permissions (guild_id, user_id, collectors) VALUES (?, ?, ?) ON CONFLICT (guild_id, user_id) DO UPDATE SET collectors = EXCLUDED.collectors', [guildId, userId, !!collectors]);
+}
+/** Returns { collectors } for an approved gifter, or null if they're not on the list. */
+async function getGiftPermission(guildId, userId) {
+  const row = await db.get('SELECT collectors FROM dropzone_gift_permissions WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
+  return row ? { collectors: !!row.collectors } : null;
 }
 async function revokeGiftPermission(guildId, userId) {
   await db.run('DELETE FROM dropzone_gift_permissions WHERE guild_id = ? AND user_id = ?', [guildId, userId]);
@@ -173,5 +178,5 @@ module.exports = {
   getConfig, setGuildEnabled, setSpawnChannel, getSpawnChannels, isSpawnChannelAllowed,
   setExchangeChannel, setPingRole, giftSticker, removeSticker, manualSpawn, setMonsterEnabled, getStats,
   checkAdminQuota, recordAdminAction, getAdminLog,
-  grantGiftPermission, revokeGiftPermission, hasGiftPermission, getGiftPermittedUsers, getOwnedQuantity, getUserOwnedCards,
+  grantGiftPermission, getGiftPermission, revokeGiftPermission, hasGiftPermission, getGiftPermittedUsers, getOwnedQuantity, getUserOwnedCards,
 };

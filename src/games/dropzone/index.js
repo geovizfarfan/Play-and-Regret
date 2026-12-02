@@ -321,32 +321,31 @@ async function cmdDuplicates(interaction) {
   return interaction.reply({ embeds: [embed] });      // visible to everyone in the channel
 }
 
-// ── /cards gift — member-to-member, own duplicates only ──────────────
+// ── /cards gift — approved gifters only (owner-managed list). Minted gifts, 1 per 24h. ──────────
 async function cmdMemberGift(interaction, targetUser, monsterId) {
   const guildId = interaction.guild.id;
-  const permitted = await A.hasGiftPermission(guildId, interaction.user.id);
-  if (!isAdmin(interaction.member) && !permitted) {
-    return interaction.reply({ content: `<:wrong:1495666083594502174> You don't have permission to gift cards. Ask an admin to grant it with /cards-admin giftpermission.`, ephemeral: true });
+  const isOwner = interaction.user.id === process.env.OWNER_ID;
+  const perm = await A.getGiftPermission(guildId, interaction.user.id);
+  if (!isOwner && !perm) {
+    return interaction.reply({ content: `<:wrong:1495666083594502174> You're not on the card gifting list.`, ephemeral: true });
   }
-  if (targetUser.id === interaction.user.id) return interaction.reply({ content: `<:wrong:1495666083594502174> Can't gift yourself.`, ephemeral: true });
+  if (targetUser.id === interaction.user.id && !isOwner) return interaction.reply({ content: `<:wrong:1495666083594502174> Can't gift yourself.`, ephemeral: true });
 
   const cfg = await A.getConfig(guildId);
   const monster = getMonster(monsterId);
   if (!monster) return interaction.reply({ content: `<:wrong:1495666083594502174> Unknown card.`, ephemeral: true });
-  if (monster.collector) return interaction.reply({ content: `<:wrong:1495666083594502174> Collector cards can only be given out by an admin.`, ephemeral: true });
-  // Members can only gift spares from the current season; older seasons are staff gifts only.
-  if (monster.season !== cfg.current_season) return interaction.reply({ content: `<:wrong:1495666083594502174> Only **${getSeasonName(cfg.current_season)}** cards can be gifted by members. Ask staff about older seasons.`, ephemeral: true });
+  if (monster.collector && !isOwner && !perm.collectors) return interaction.reply({ content: `<:wrong:1495666083594502174> You're not allowed to gift Collector cards.`, ephemeral: true });
+  if (!monster.collector && monster.season !== cfg.current_season) return interaction.reply({ content: `<:wrong:1495666083594502174> Only **${getSeasonName(cfg.current_season)}** cards can be gifted.`, ephemeral: true });
 
-  const spareCount = await getSpareCount(interaction.user.id, monsterId, cfg.current_season);
-  if (spareCount <= 0) return interaction.reply({ content: `<:wrong:1495666083594502174> You don't have a spare copy of that one to give away.`, ephemeral: true });
+  const quota = await A.checkAdminQuota(guildId, interaction.user.id, 'gift');
+  if (!quota.ok) return interaction.reply({ content: `<:wrong:1495666083594502174> You can gift **${quota.limit}** card per 24 hours. You can gift again <t:${quota.resetsAt}:R>.`, ephemeral: true });
+  if ((await A.getOwnedQuantity(targetUser.id, monsterId)) > 0) {
+    return interaction.reply({ content: `<:wrong:1495666083594502174> ${targetUser.username} already owns that card.`, ephemeral: true });
+  }
 
-  await db.run('UPDATE dropzone_collections SET quantity = quantity - 1 WHERE user_id = ? AND monster_id = ? AND season = ?', [interaction.user.id, monsterId, cfg.current_season]);
-  await db.run(
-    `INSERT INTO dropzone_collections (user_id, monster_id, season, quantity, first_caught_at)
-     VALUES (?, ?, ?, 1, NOW())
-     ON CONFLICT (user_id, monster_id, season) DO UPDATE SET quantity = dropzone_collections.quantity + 1`,
-    [targetUser.id, monsterId, cfg.current_season]
-  );
+  const result = await A.giftSticker(targetUser.id, monsterId, 1);
+  if (result.error) return interaction.reply({ content: '<:wrong:1495666083594502174> Unknown card.', ephemeral: true });
+  await A.recordAdminAction(guildId, interaction.user.id, 'gift', `${monster.name} (${RARITY_META[monster.rarity]?.label || monster.rarity}) to <@${targetUser.id}>`);
 
   const { embed, attachment } = buildGiftEmbed(monster, targetUser, interaction.user);
   return interaction.reply({ embeds: [embed], files: attachment ? [attachment] : [] });
@@ -412,7 +411,6 @@ async function handleAutocomplete(interaction) {
   // Trade's "offer" field and the member gift's "card" field, and exchange's optional
   // "card" field: only show the user's OWN duplicates, with spare counts shown.
   const dupeOnlyFields = (sub === 'trade' && focused.name === 'offer')
-    || (sub === 'gift' && focused.name === 'card')
     || (sub === 'exchange' && focused.name === 'card');
 
   if (dupeOnlyFields) {
@@ -462,7 +460,12 @@ async function handleAutocomplete(interaction) {
   }
 
   const seasonCfg = await A.getConfig(interaction.guild.id);
-  const matches = getMonstersBySeason(seasonCfg.current_season).filter(m => isEnabled(m) && m.name.toLowerCase().includes(query)).slice(0, 25);
+  const pool = getMonstersBySeason(seasonCfg.current_season).filter(isEnabled);
+  if (sub === 'gift' && focused.name === 'card') {   // approved gifters: collectors only if they've been allowed
+    const perm = await A.getGiftPermission(interaction.guild.id, interaction.user.id);
+    if (interaction.user.id === process.env.OWNER_ID || perm?.collectors) pool.push(...getCollectorMonsters());
+  }
+  const matches = pool.filter(m => m.name.toLowerCase().includes(query)).slice(0, 25);
   return interaction.respond(matches.map(m => ({ name: `${fmtNumber(m)} ${m.name}`, value: m.id })));
 }
 async function handleAdminAutocomplete(interaction) {
@@ -575,6 +578,7 @@ async function handleSlash(interaction, commandName) {
     const sub = interaction.options.getSubcommand();
 
     if (sub === 'gift') {
+      if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can gift cards directly. Approved gifters use /cards gift.', ephemeral: true });
       const target = interaction.options.getUser('user');
       const monsterId = interaction.options.getString('card');
       const qty = interaction.options.getInteger('quantity') || 1;
@@ -681,14 +685,16 @@ async function handleSlash(interaction, commandName) {
       return interaction.reply({ embeds: [embed], ephemeral: true, allowedMentions: { parse: [] } });
     }
     if (sub === 'giftpermission') {
+      if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can change the gifting list.', ephemeral: true });
       const target = interaction.options.getUser('user');
       const state = interaction.options.getString('state');
       if (state === 'on') {
-        await A.grantGiftPermission(interaction.guild.id, target.id);
-        return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> can now gift their duplicate cards to other members with /cards gift.`);
+        const collectors = interaction.options.getBoolean('collectors') === true;
+        await A.grantGiftPermission(interaction.guild.id, target.id, collectors);
+        return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> can now gift **1 card every 24 hours** with /cards gift. Collector cards: **${collectors ? 'allowed' : 'not allowed'}**.`);
       }
       await A.revokeGiftPermission(interaction.guild.id, target.id);
-      return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}>'s gift permission has been revoked.`);
+      return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> was removed from the gifting list.`);
     }
     if (sub === 'missing') {
       await interaction.deferReply();

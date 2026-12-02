@@ -806,6 +806,7 @@ async function initDB() {
       user_id   TEXT NOT NULL,
       UNIQUE(guild_id, user_id)
     )`,
+    `ALTER TABLE dropzone_gift_permissions ADD COLUMN IF NOT EXISTS collectors BOOLEAN DEFAULT false`,
 
     // ── Regret Games ───────────────────────────────────────────────────────────
     'CREATE TABLE IF NOT EXISTS rg_seasons (id SERIAL PRIMARY KEY, guild_id TEXT NOT NULL UNIQUE, arena_channel_id TEXT, votes_channel_id TEXT, entry_fee INTEGER DEFAULT 500, status TEXT DEFAULT \'setup\', current_day INTEGER DEFAULT 0, pot INTEGER DEFAULT 0, prize_pot INTEGER DEFAULT 0, vote_open INTEGER DEFAULT 0, created_at TIMESTAMP DEFAULT NOW())',
