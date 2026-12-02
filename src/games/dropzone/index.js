@@ -618,7 +618,7 @@ async function handleSlash(interaction, commandName) {
         return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can spawn collector cards.', ephemeral: true });
       }
       const quota = await A.checkAdminQuota(interaction.guild.id, interaction.user.id, 'spawn');
-      if (!quota.ok) return interaction.reply({ content: `<:wrong:1495666083594502174> Admins can spawn **${quota.limit}** cards per 24 hours. You can spawn again <t:${quota.resetsAt}:R>.`, ephemeral: true });
+      if (!quota.ok) return interaction.reply({ content: `<:wrong:1495666083594502174> Admins can spawn **${quota.limit}** card per 24 hours. You can spawn again <t:${quota.resetsAt}:R>.`, ephemeral: true });
       const result = await A.manualSpawn(channel, interaction.guild.id, cfg.current_season, monsterId);
       if (result.error) return interaction.reply({ content: '<:wrong:1495666083594502174> Nothing available to spawn.', ephemeral: true });
       await A.recordAdminAction(interaction.guild.id, interaction.user.id, 'spawn', `${result.monster.name} (${RARITY_META[result.monster.rarity]?.label || result.monster.rarity}) in <#${channel.id}>`);

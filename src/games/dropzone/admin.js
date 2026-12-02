@@ -70,7 +70,7 @@ async function hasGiftPermission(guildId, userId) {
   return !!row;
 }
 // ── Admin quotas: the owner is unlimited; other admins get N uses per rolling 24 hours ──
-const ADMIN_LIMITS = { spawn: 2, gift: 1 };
+const ADMIN_LIMITS = { spawn: 1, gift: 1 };
 async function checkAdminQuota(guildId, userId, action) {
   if (userId && userId === process.env.OWNER_ID) return { ok: true };
   const limit = ADMIN_LIMITS[action];
