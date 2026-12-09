@@ -335,7 +335,7 @@ async function cmdMemberGift(interaction, targetUser, monsterId) {
   const monster = getMonster(monsterId);
   if (!monster) return interaction.reply({ content: `<:wrong:1495666083594502174> Unknown card.`, ephemeral: true });
   if (monster.collector && !isOwner && !perm.collectors) return interaction.reply({ content: `<:wrong:1495666083594502174> You're not allowed to gift Collector cards.`, ephemeral: true });
-  if (!monster.collector && monster.season !== cfg.current_season) return interaction.reply({ content: `<:wrong:1495666083594502174> Only **${getSeasonName(cfg.current_season)}** cards can be gifted.`, ephemeral: true });
+  if (!monster.collector && monster.season > getActiveSeason()) return interaction.reply({ content: `<:wrong:1495666083594502174> That season hasn't started yet.`, ephemeral: true });   // any started season is giftable
 
   const quota = await A.checkAdminQuota(guildId, interaction.user.id, 'gift');
   if (!quota.ok) return interaction.reply({ content: `<:wrong:1495666083594502174> You can gift **${quota.limit}** card per 24 hours. You can gift again <t:${quota.resetsAt}:R>.`, ephemeral: true });
@@ -460,13 +460,20 @@ async function handleAutocomplete(interaction) {
   }
 
   const seasonCfg = await A.getConfig(interaction.guild.id);
-  const pool = getMonstersBySeason(seasonCfg.current_season).filter(isEnabled);
-  if (sub === 'gift' && focused.name === 'card') {   // approved gifters: collectors only if they've been allowed
+  let pool, badge = false;
+  if (sub === 'gift' && focused.name === 'card') {   // approved gifters: any started season (current first); collectors only if allowed
+    const picked = interaction.options.get('season')?.value;
+    const started = startedSeasonsCurrentFirst(seasonCfg.current_season);
+    const seasons = picked != null ? started.filter(n => n === picked) : started;
+    badge = picked == null && started.length > 1;
+    pool = seasons.flatMap(n => getMonstersBySeason(n)).filter(isEnabled);
     const perm = await A.getGiftPermission(interaction.guild.id, interaction.user.id);
-    if (interaction.user.id === process.env.OWNER_ID || perm?.collectors) pool.push(...getCollectorMonsters());
+    if (picked == null && (interaction.user.id === process.env.OWNER_ID || perm?.collectors)) pool.push(...getCollectorMonsters());
+  } else {
+    pool = getMonstersBySeason(seasonCfg.current_season).filter(isEnabled);
   }
   const matches = pool.filter(m => m.name.toLowerCase().includes(query)).slice(0, 25);
-  return interaction.respond(matches.map(m => ({ name: `${fmtNumber(m)} ${m.name}`, value: m.id })));
+  return interaction.respond(matches.map(m => ({ name: `${m.collector ? '👑 ' : badge ? `S${m.season} ` : ''}${fmtNumber(m)} ${m.name}`.slice(0, 100), value: m.id })));
 }
 async function handleAdminAutocomplete(interaction) {
   const focused = interaction.options.getFocused().toLowerCase();

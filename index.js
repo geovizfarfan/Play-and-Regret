@@ -326,7 +326,8 @@ const slashCommands = [
       .addIntegerOption(dzSeasonOption))
     .addSubcommand(sc => sc.setName('gift').setDescription('Approved gifters only: give a card to a member (1 per 24 hours)')
       .addUserOption(o => o.setName('user').setDescription('Who to gift it to').setRequired(true))
-      .addStringOption(o => o.setName('card').setDescription('Which card to give').setRequired(true).setAutocomplete(true)))
+      .addStringOption(o => o.setName('card').setDescription('Which card to give').setRequired(true).setAutocomplete(true))
+      .addIntegerOption(dzSeasonOption))
     .addSubcommand(sc => sc.setName('leaderboard').setDescription('Top collectors this season')
       .addStringOption(o => o.setName('mode').setDescription('Ranking type').addChoices(
         { name: 'Unique Cards', value: 'unique' },
