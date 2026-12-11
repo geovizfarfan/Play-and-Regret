@@ -1284,6 +1284,27 @@ async function fireGame(channel) {
   if (!game || game.phase === 'running') return;
 
   if (game.players.length < MIN_PLAYERS) {
+    // Auto-scheduled arena: don't cancel — keep everyone signed up (entry fees stay held) and try again
+    // the next day at the same time. Manual / one-off matches still cancel and refund as before.
+    const autoCfg = game.scheduleId
+      ? await db.get('SELECT enabled FROM rs_auto_config WHERE channel_id = ? AND enabled = true', [channel.id]).catch(() => null)
+      : null;
+    if (autoCfg) {
+      let nextFire = new Date((game.fireAt ? game.fireAt.getTime() : Date.now()) + 86400000);
+      while (nextFire.getTime() <= Date.now()) nextFire = new Date(nextFire.getTime() + 86400000);
+      game.fireAt = nextFire;
+      await db.run("UPDATE rs_schedules SET fire_at = ?, status = 'pending' WHERE id = ?", [nextFire.toISOString(), game.scheduleId]).catch(() => {});
+      if (game.timer) clearTimeout(game.timer);
+      game.timer = setTimeout(() => fireGame(channel), Math.max(nextFire.getTime() - Date.now(), 1000));
+      const ts = Math.floor(nextFire.getTime() / 1000);
+      const emb = game.message?.embeds?.[0];
+      if (emb) {
+        const updated = EmbedBuilder.from(emb).setDescription((emb.description || '').replace(/<t:\d+:F> \(<t:\d+:R>\)/, `<t:${ts}:F> (<t:${ts}:R>)`));
+        await game.message.edit({ embeds: [updated] }).catch(() => {});
+      }
+      await channel.send(`<a:RojasClock:1511506715453947904> **Rumble Slaughter** — only **${game.players.length}** joined (need ${MIN_PLAYERS}), so the arena stays open instead of cancelling. New start: <t:${ts}:F> (<t:${ts}:R>). ${game.players.length ? 'Everyone who joined is still in and keeps their spot.' : 'Join now with the button or `!rsjoin`.'}`).catch(() => {});
+      return;
+    }
     for (const p of game.players) {
       await guildEconomy.addFunds(game.guildId, p.user_id, p.username, game.bet, 'Rumble Slaughter cancelled — not enough players').catch(() => {});
     }
