@@ -324,7 +324,7 @@ const slashCommands = [
       .addIntegerOption(dzSeasonOption))
     .addSubcommand(sc => sc.setName('duplicates').setDescription('See your duplicates and how many spares of each')
       .addIntegerOption(dzSeasonOption))
-    .addSubcommand(sc => sc.setName('gift').setDescription('Approved gifters only: give any card (including Collector cards) to a member — 1 per 24 hours')
+    .addSubcommand(sc => sc.setName('gift').setDescription('Approved gifters only: give a card to a member (Collector cards only if allowed) — 1 per 24 hours')
       .addUserOption(o => o.setName('user').setDescription('Who to gift it to').setRequired(true))
       .addStringOption(o => o.setName('card').setDescription('Which card to give').setRequired(true).setAutocomplete(true))
       .addIntegerOption(dzSeasonOption))
@@ -360,11 +360,12 @@ const slashCommands = [
       .addRoleOption(o => o.setName('role').setDescription('Role to ping')))
     .addSubcommand(sc => sc.setName('spawnlog').setDescription('Owner only: see which admins spawned or gifted cards, and when'))
     .addSubcommand(sc => sc.setName('giftlist').setDescription('Owner only: see who is on the card gifting list'))
-    .addSubcommand(sc => sc.setName('giftpermission').setDescription('Owner only: approve or remove a member for /cards gift (any card, 1 gift per 24h)')
+    .addSubcommand(sc => sc.setName('giftpermission').setDescription('Owner only: approve or remove a member for /cards gift (1 gift per 24h)')
       .addUserOption(o => o.setName('user').setDescription('Which member').setRequired(true))
       .addStringOption(o => o.setName('state').setDescription('Add or remove').setRequired(true).addChoices(
         { name: 'Add', value: 'on' }, { name: 'Remove', value: 'off' },
-      )))
+      ))
+      .addBooleanOption(o => o.setName('collectors').setDescription('Can they gift Collector cards? True = yes, False = no (default false)')))
     .addSubcommand(sc => sc.setName('timer').setDescription('Time-based spawns — fires on a schedule even with no chat activity')
       .addStringOption(o => o.setName('state').setDescription('On or off').setRequired(true).addChoices(
         { name: 'On', value: 'on' }, { name: 'Off', value: 'off' },
@@ -1126,9 +1127,9 @@ function buildHelpEmbeds() {
         '`/cards exchange` — Turn spares into sins (all duplicates, or one card)',
       ].join('\n') },
       { name: '🎁 Gifting', value: [
-        '`/cards gift @user card` — *(Approved gifters)* Give any card, Collector cards included. It is a new card, not taken from your own collection, and can\'t go to someone who already owns it. 1 gift per 24 hours.',
-        '`/cards-admin giftpermission @user Add/Remove` — *(Owner)* Approve or remove a gifter',
-        '`/cards-admin giftlist` — *(Owner)* See who is approved',
+        '`/cards gift @user card` — *(Approved gifters)* Give any card; Collector cards only if you were allowed them. It is a new card, not taken from your own collection, and can\'t go to someone who already owns it. 1 gift per 24 hours.',
+        '`/cards-admin giftpermission @user Add/Remove collectors:True/False` — *(Owner)* Approve or remove a gifter, and choose if they can gift Collector cards',
+        '`/cards-admin giftlist` — *(Owner)* See who is approved and who can gift Collectors',
       ].join('\n') },
       { name: '🛠️ Card admin', value: [
         '`/cards-admin spawn [card]` — Force a drop',
