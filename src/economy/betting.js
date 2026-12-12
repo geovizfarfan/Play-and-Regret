@@ -442,12 +442,14 @@ module.exports = {
             .setCustomId(`bet_amt_${betId}_${optionIdx}_${amt}`)
             .setLabel(`${amt} sins`)
             .setStyle(ButtonStyle.Secondary)
-        ),
-        new ButtonBuilder().setCustomId(`bet_custom_${betId}_${optionIdx}`).setLabel('Custom').setStyle(ButtonStyle.Primary)
+        )
+      );
+      const customRow = new ActionRowBuilder().addComponents(
+        new ButtonBuilder().setCustomId(`bet_custom_${betId}_${optionIdx}`).setLabel('Custom amount').setStyle(ButtonStyle.Primary)
       );
       return interaction.reply({
         content: `${LETTER_EMOJI[optionIdx] || ''} **${options[optionIdx]}** — How much do you want to bet?`,
-        components: [amountRow],
+        components: [amountRow, customRow],
         ephemeral: true,
       });
     }
@@ -501,10 +503,12 @@ module.exports = {
         const amountRow = new ActionRowBuilder().addComponents(
           ...[10, 25, 50, 100, 250].map(amt =>
             new ButtonBuilder().setCustomId(`bet_amt_${qBetId}_${optIdxStr}_${amt}`).setLabel(`${amt} sins`).setStyle(ButtonStyle.Secondary)
-          ),
-          new ButtonBuilder().setCustomId(`bet_custom_${qBetId}_${optIdxStr}`).setLabel('Custom').setStyle(ButtonStyle.Primary)
+          )
         );
-        return interaction.reply({ content: `How much do you want to bet on **${side}**?`, components: [amountRow], ephemeral: true });
+        const customRow = new ActionRowBuilder().addComponents(
+          new ButtonBuilder().setCustomId(`bet_custom_${qBetId}_${optIdxStr}`).setLabel('Custom amount').setStyle(ButtonStyle.Primary)
+        );
+        return interaction.reply({ content: `How much do you want to bet on **${side}**?`, components: [amountRow, customRow], ephemeral: true });
       }
 
       await interaction.deferReply({ ephemeral: true });
