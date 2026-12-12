@@ -642,6 +642,9 @@ client.on('interactionCreate', async (interaction) => {
         interaction.customId.startsWith('sins_rich_modal:')) {
       return jackpotModule.handleModal(interaction);
     }
+    if (interaction.customId.startsWith('bet_cmodal_')) {
+      return bettingModule.handleModal(interaction);
+    }
     if (interaction.customId.startsWith('rn_modal:')) {
       return riggedNumbersModule.handleModal(interaction);
     }

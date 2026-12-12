@@ -1,4 +1,4 @@
-const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } = require('discord.js');
+const { EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder, ModalBuilder, TextInputBuilder, TextInputStyle } = require('discord.js');
 const { db, economy } = require('../utils/database');
 const guildEconomy = require('../utils/guildEconomy');
 const E = require('../utils/emojis');
@@ -436,7 +436,8 @@ module.exports = {
             .setCustomId(`bet_amt_${betId}_${optionIdx}_${amt}`)
             .setLabel(`${amt} sins`)
             .setStyle(ButtonStyle.Secondary)
-        )
+        ),
+        new ButtonBuilder().setCustomId(`bet_custom_${betId}_${optionIdx}`).setLabel('Custom').setStyle(ButtonStyle.Primary)
       );
       return interaction.reply({
         content: `${LETTER_EMOJI[optionIdx] || ''} **${options[optionIdx]}** — How much do you want to bet?`,
@@ -445,50 +446,25 @@ module.exports = {
       });
     }
 
+    // ── Custom amount button: opens a modal ────────────────────────────────
+    const customMatch = id.match(/^bet_custom_(\d+)_(\d+)$/);
+    if (customMatch) {
+      const cBet = await db.get('SELECT * FROM bets WHERE id = ?', [parseInt(customMatch[1])]);
+      if (!cBet || cBet.status !== 'open') return interaction.reply({ content: `${E.ERROR} This bet is no longer open!`, ephemeral: true });
+      const modal = new ModalBuilder()
+        .setCustomId(`bet_cmodal_${customMatch[1]}_${customMatch[2]}`)
+        .setTitle('Custom bet amount')
+        .addComponents(new ActionRowBuilder().addComponents(
+          new TextInputBuilder().setCustomId('amount').setLabel('How many sins? (minimum 10)')
+            .setStyle(TextInputStyle.Short).setPlaceholder('e.g. 500').setRequired(true).setMaxLength(12)
+        ));
+      return interaction.showModal(modal);
+    }
+
     // ── Placing the actual amount: bet_amt_<id>_<optionIdx>_<amount> ───────
     const amtMatch = id.match(/^bet_amt_(\d+)_(\d+)_(\d+)$/);
     if (amtMatch) {
-      const [, betIdStr, optIdxStr, amountStr] = amtMatch;
-      const betId2     = parseInt(betIdStr);
-      const optionIdx2 = parseInt(optIdxStr);
-      const amount      = parseInt(amountStr);
-
-      await interaction.deferReply({ ephemeral: true }).catch(() => {});
-
-      const bal = await guildEconomy.getBalance(interaction.guild.id, interaction.user.id);
-      if (bal < amount) return interaction.editReply(`${E.ERROR} You need **${amount} sins** but only have **${bal.toLocaleString()}**!`);
-
-      const bet = await db.get('SELECT * FROM bets WHERE id = ?', [betId2]);
-      if (!bet || bet.status !== 'open') return interaction.editReply(`${E.ERROR} This bet is no longer open!`);
-
-      const existing = await db.get('SELECT * FROM bet_entries WHERE bet_id = ? AND user_id = ?', [betId2, interaction.user.id]);
-      if (existing) return interaction.editReply(`<a:Warning:1497476844860215366> You already placed a bet on this one!`);
-
-      const options = bet.options || [];
-      const side    = options[optionIdx2];
-
-      await guildEconomy.removeFunds(interaction.guild.id, interaction.user.id, interaction.user.username, amount, `Bet #${betId2} (${side})`);
-      await db.run(
-        'INSERT INTO bet_entries (bet_id, user_id, username, side, amount) VALUES (?, ?, ?, ?, ?)',
-        [betId2, interaction.user.id, interaction.user.username, side, amount]
-      );
-      await db.run('UPDATE bets SET total_pool = total_pool + ? WHERE id = ?', [amount, betId2]);
-
-      // Rebuild the live embed on the original bet message
-      const updatedBet = await db.get('SELECT * FROM bets WHERE id = ?', [betId2]);
-      const updatedEmbed = await this._buildBetEmbed(updatedBet);
-      if (updatedBet.message_id && updatedBet.channel_id) {
-        try {
-          const liveChannel = await interaction.client.channels.fetch(updatedBet.channel_id);
-          const liveMsg     = await liveChannel.messages.fetch(updatedBet.message_id);
-          await liveMsg.edit({ embeds: [updatedEmbed] });
-        } catch (e) { /* message may have been deleted, ignore */ }
-      }
-
-      await interaction.editReply({
-        content: `${LETTER_EMOJI[optionIdx2] || ''} **${interaction.user.username}** bet **${amount} sins** on **${side}** for bet #${betId2}!`,
-      });
-      return;
+      return this._placeAmount(interaction, parseInt(amtMatch[1]), parseInt(amtMatch[2]), parseInt(amtMatch[3]));
     }
 
     // ── Resolve buttons: bet_resolve_<id>_<optionIdx|cancel> ────────────────
@@ -519,7 +495,8 @@ module.exports = {
         const amountRow = new ActionRowBuilder().addComponents(
           ...[10, 25, 50, 100, 250].map(amt =>
             new ButtonBuilder().setCustomId(`bet_amt_${qBetId}_${optIdxStr}_${amt}`).setLabel(`${amt} sins`).setStyle(ButtonStyle.Secondary)
-          )
+          ),
+          new ButtonBuilder().setCustomId(`bet_custom_${qBetId}_${optIdxStr}`).setLabel('Custom').setStyle(ButtonStyle.Primary)
         );
         return interaction.reply({ content: `How much do you want to bet on **${side}**?`, components: [amountRow], ephemeral: true });
       }
@@ -535,6 +512,54 @@ module.exports = {
       await db.run('UPDATE bets SET total_pool = total_pool + ? WHERE id = ?', [amount, qBetId]);
       return interaction.editReply(`<:checkmark:1495666088417956002> Bet **${amount} sins** on **${side}** for bet #${qBetId}!`);
     }
+  },
+
+  async _placeAmount(interaction, betId2, optionIdx2, amount) {
+    await interaction.deferReply({ ephemeral: true }).catch(() => {});
+
+    const bal = await guildEconomy.getBalance(interaction.guild.id, interaction.user.id);
+    if (bal < amount) return interaction.editReply(`${E.ERROR} You need **${amount} sins** but only have **${bal.toLocaleString()}**!`);
+
+    const bet = await db.get('SELECT * FROM bets WHERE id = ?', [betId2]);
+    if (!bet || bet.status !== 'open') return interaction.editReply(`${E.ERROR} This bet is no longer open!`);
+
+    const existing = await db.get('SELECT * FROM bet_entries WHERE bet_id = ? AND user_id = ?', [betId2, interaction.user.id]);
+    if (existing) return interaction.editReply(`<a:Warning:1497476844860215366> You already placed a bet on this one!`);
+
+    const options = bet.options || [];
+    const side    = options[optionIdx2];
+
+    await guildEconomy.removeFunds(interaction.guild.id, interaction.user.id, interaction.user.username, amount, `Bet #${betId2} (${side})`);
+    await db.run(
+      'INSERT INTO bet_entries (bet_id, user_id, username, side, amount) VALUES (?, ?, ?, ?, ?)',
+      [betId2, interaction.user.id, interaction.user.username, side, amount]
+    );
+    await db.run('UPDATE bets SET total_pool = total_pool + ? WHERE id = ?', [amount, betId2]);
+
+    // Rebuild the live embed on the original bet message
+    const updatedBet = await db.get('SELECT * FROM bets WHERE id = ?', [betId2]);
+    const updatedEmbed = await this._buildBetEmbed(updatedBet);
+    if (updatedBet.message_id && updatedBet.channel_id) {
+      try {
+        const liveChannel = await interaction.client.channels.fetch(updatedBet.channel_id);
+        const liveMsg     = await liveChannel.messages.fetch(updatedBet.message_id);
+        await liveMsg.edit({ embeds: [updatedEmbed] });
+      } catch (e) { /* message may have been deleted, ignore */ }
+    }
+
+    await interaction.editReply({
+      content: `${LETTER_EMOJI[optionIdx2] || ''} **${interaction.user.username}** bet **${amount} sins** on **${side}** for bet #${betId2}!`,
+    });
+  },
+
+  async handleModal(interaction) {
+    const m = interaction.customId.match(/^bet_cmodal_(\d+)_(\d+)$/);
+    if (!m) return;
+    const raw = interaction.fields.getTextInputValue('amount').replace(/[,\s]/g, '');
+    if (!/^\d+$/.test(raw)) return interaction.reply({ content: `${E.ERROR} Enter a whole number of sins.`, ephemeral: true });
+    const amount = parseInt(raw);
+    if (amount < 10) return interaction.reply({ content: `${E.ERROR} Minimum bet is 10 sins.`, ephemeral: true });
+    return this._placeAmount(interaction, parseInt(m[1]), parseInt(m[2]), amount);
   },
 
   isAdmin(message) {
