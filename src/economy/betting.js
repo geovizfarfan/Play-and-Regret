@@ -94,7 +94,7 @@ module.exports = {
       )
       .addFields(
         { name: `${E.CLOCK} Closes In`, value: `${hoursLeft} hours`, inline: true },
-        { name: '🆔 Bet ID',            value: `#${bet.id}`,         inline: true },
+        { name: '<a:receipt:1545092059587940484> Bet ID',            value: `#${bet.id}`,         inline: true },
       )
       .setFooter({ text: `Created by ${bet.creator_name || 'host'}` });
   },
