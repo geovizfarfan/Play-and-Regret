@@ -16,6 +16,9 @@ const LETTER_EMOJI_ID = [
   { name: 'e_Sub_TBP', id: '1581430118335910039' },
   { name: 'F_Sub_TBP', id: '1581430120080605184' },
   { name: 'G_Sub_TBP', id: '1581430121565397092' },
+  { name: 'H_Sub_TBP', id: '1581430770596053095' },
+  { name: 'I_Sub_TBP', id: '1581430773297188924' },
+  { name: 'J_Sub_TBP', id: '1581430774509346857' },
 ];
 const LETTER_EMOJI = LETTER_EMOJI_ID.map(e => `<:${e.name}:${e.id}>`);
 
