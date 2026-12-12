@@ -1059,7 +1059,7 @@ function buildHelpEmbeds() {
         '`/jackpotstart` *(Admin)* — Start a pot',
       ].join('\n') },
     )
-    .setFooter({ text: 'Page 1/2 • Play & Regret' });
+    .setFooter({ text: 'Page 1/3 • Play & Regret' });
 
   const games = new EmbedBuilder()
     .setColor('#FFB3B3')
@@ -1107,9 +1107,40 @@ function buildHelpEmbeds() {
         '`/openbackpack` — Open a backpack',
       ].join('\n') },
     )
-    .setFooter({ text: 'Page 2/2 • Play & Regret' });
+    .setFooter({ text: 'Page 2/3 • Play & Regret' });
 
-  return [main, games];
+  const cards = new EmbedBuilder()
+    .setColor('#FFE4A0')
+    .setTitle('👻 Drop It Like It\'s Hot — Cards')
+    .setDescription('Just chat! Real conversation in an allowed channel spawns collectible cards with a CATCH button. `/help rules:stickers` explains how drops work.\n\u200b')
+    .addFields(
+      { name: '📖 Your collection', value: [
+        '`/cards book [user]` — See a collection and completion %',
+        '`/cards missing` — Cards you don\'t have yet',
+        '`/cards view card` — Look at one card',
+        '`/cards duplicates` — Your spares and how many of each',
+        '`/cards leaderboard` — Top collectors',
+      ].join('\n') },
+      { name: '🔁 Trade & exchange', value: [
+        '`/cards trade @user offer request` — Swap one of your spares for one of theirs',
+        '`/cards exchange` — Turn spares into sins (all duplicates, or one card)',
+      ].join('\n') },
+      { name: '🎁 Gifting', value: [
+        '`/cards gift @user card` — *(Approved gifters)* Give any card, Collector cards included. It is a new card, not taken from your own collection, and can\'t go to someone who already owns it. 1 gift per 24 hours.',
+        '`/cards-admin giftpermission @user Add/Remove` — *(Owner)* Approve or remove a gifter',
+        '`/cards-admin giftlist` — *(Owner)* See who is approved',
+      ].join('\n') },
+      { name: '🛠️ Card admin', value: [
+        '`/cards-admin spawn [card]` — Force a drop',
+        '`/cards-admin remove @user card` — Take card copies away',
+        '`/cards-admin enable` / `disable card` — Turn a card on or off for drops',
+        '`/cards-admin spawnchannel` `exchangechannel` `pingrole` `timer` — Where, when and who gets pinged',
+        '`/cards-admin missing` `spawnlog` — Stats and the spawn/gift log',
+      ].join('\n') },
+    )
+    .setFooter({ text: 'Page 3/3 • Play & Regret' });
+
+  return [main, games, cards];
 }
 
 // ── Universal Cancel ─────────────────────────────────────────────────────────
