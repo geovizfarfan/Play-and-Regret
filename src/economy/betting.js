@@ -9,10 +9,13 @@ const BET_COLOR = '#B19CD9'; // lavender purple
 
 // Custom letter emojis for labeling options A, B, C, D...
 const LETTER_EMOJI_ID = [
-  { name: 'A_', id: '1521014752091045989' },
-  { name: 'B_', id: '1521014753265320197' },
-  { name: 'C_', id: '1521014754313764874' },
-  { name: 'D_', id: '1521014755056287744' },
+  { name: 'a_Sub_TBP', id: '1581430113235374281' },
+  { name: 'B_Sub_TBP', id: '1581430114657239130' },
+  { name: 'C_Sub_TBP', id: '1581430115949350946' },
+  { name: 'D_Sub_TBP', id: '1581430117446455409' },
+  { name: 'e_Sub_TBP', id: '1581430118335910039' },
+  { name: 'F_Sub_TBP', id: '1581430120080605184' },
+  { name: 'G_Sub_TBP', id: '1581430121565397092' },
 ];
 const LETTER_EMOJI = LETTER_EMOJI_ID.map(e => `<:${e.name}:${e.id}>`);
 
