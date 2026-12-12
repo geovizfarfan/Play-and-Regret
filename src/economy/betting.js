@@ -22,6 +22,12 @@ const LETTER_EMOJI_ID = [
 ];
 const LETTER_EMOJI = LETTER_EMOJI_ID.map(e => `<:${e.name}:${e.id}>`);
 
+// Button/menu labels can't render custom emoji markup, so strip it (embeds still show it)
+function cleanLabel(opt, max, i) {
+  const t = String(opt).replace(/<a?:\w+:\d+>/g, '').replace(/\s+/g, ' ').trim();
+  return (t || `Option ${String.fromCharCode(65 + i)}`).slice(0, max);
+}
+
 module.exports = {
   name: 'betting',
 
@@ -110,7 +116,7 @@ module.exports = {
         .setCustomId(`bet_select_${bet.id}`)
         .setPlaceholder('Pick an outcome to bet on...')
         .addOptions(options.map((opt, i) => ({
-          label: opt.slice(0, 100),
+          label: cleanLabel(opt, 100, i),
           value: String(i),
           emoji: LETTER_EMOJI[i] || undefined,
         })));
@@ -121,7 +127,7 @@ module.exports = {
       ...options.slice(0, 4).map((opt, i) =>
         new ButtonBuilder()
           .setCustomId(`bet_pick_${bet.id}_${i}`)
-          .setLabel(opt.slice(0, 20))
+          .setLabel(cleanLabel(opt, 20, i))
           .setEmoji(LETTER_EMOJI[i] || '⚪')
           .setStyle(ButtonStyle.Secondary)
       ),
@@ -167,7 +173,7 @@ module.exports = {
       ...options.slice(0, 5).map((opt, i) =>
         new ButtonBuilder()
           .setCustomId(`bet_quick_${betId}_${i}_${amount || 0}`)
-          .setLabel(opt.slice(0, 20))
+          .setLabel(cleanLabel(opt, 20, i))
           .setEmoji(LETTER_EMOJI[i] || '⚪')
           .setStyle(ButtonStyle.Secondary)
       )
@@ -189,7 +195,7 @@ module.exports = {
       ...options.slice(0, 4).map((opt, i) =>
         new ButtonBuilder()
           .setCustomId(`bet_resolve_${betId}_${i}`)
-          .setLabel(opt.slice(0, 20))
+          .setLabel(cleanLabel(opt, 20, i))
           .setEmoji(LETTER_EMOJI[i] || '⚪')
           .setStyle(ButtonStyle.Secondary)
       ),
