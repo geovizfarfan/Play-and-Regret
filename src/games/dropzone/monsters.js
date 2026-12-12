@@ -290,7 +290,7 @@ const SEASON_3 = [
 
 // ── Collector drops ──────────────────────────────────────────────────────
 // Special drops that NEVER spawn naturally and can only be given out by an admin
-// (/cards-admin gift). They live in their own Collector book (season 0). Members can't trade,
+// (/cards gift). They live in their own Collector book (season 0). Members can't trade,
 // gift or exchange them. Add one by adding an entry here + its art file:
 //   { id: 'founder_crown', season: 2, number: 1, name: 'Founder Crown', flavorText: '...' }
 //   art → assets/collector/founder_crown.png  (or set `image:` explicitly)

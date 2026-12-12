@@ -334,7 +334,6 @@ async function cmdMemberGift(interaction, targetUser, monsterId) {
   const cfg = await A.getConfig(guildId);
   const monster = getMonster(monsterId);
   if (!monster) return interaction.reply({ content: `<:wrong:1495666083594502174> Unknown card.`, ephemeral: true });
-  if (monster.collector && !isOwner && !perm.collectors) return interaction.reply({ content: `<:wrong:1495666083594502174> You're not allowed to gift Collector cards.`, ephemeral: true });
   if (!monster.collector && monster.season > getActiveSeason()) return interaction.reply({ content: `<:wrong:1495666083594502174> That season hasn't started yet.`, ephemeral: true });   // any started season is giftable
 
   const quota = await A.checkAdminQuota(guildId, interaction.user.id, 'gift');
@@ -461,14 +460,14 @@ async function handleAutocomplete(interaction) {
 
   const seasonCfg = await A.getConfig(interaction.guild.id);
   let pool, badge = false;
-  if (sub === 'gift' && focused.name === 'card') {   // approved gifters: any started season (current first); collectors only if allowed
+  if (sub === 'gift' && focused.name === 'card') {   // approved gifters: any started season (current first); any approved gifter can give Collector cards too
     const picked = interaction.options.get('season')?.value;
     const started = startedSeasonsCurrentFirst(seasonCfg.current_season);
     const seasons = picked != null ? started.filter(n => n === picked) : started;
     badge = picked == null && started.length > 1;
     pool = seasons.flatMap(n => getMonstersBySeason(n)).filter(isEnabled);
     const perm = await A.getGiftPermission(interaction.guild.id, interaction.user.id);
-    if (picked == null && (interaction.user.id === process.env.OWNER_ID || perm?.collectors)) pool.push(...getCollectorMonsters());
+    if (picked == null && (interaction.user.id === process.env.OWNER_ID || perm)) pool.push(...getCollectorMonsters());
   } else {
     pool = getMonstersBySeason(seasonCfg.current_season).filter(isEnabled);
   }
@@ -503,7 +502,7 @@ async function handleAdminAutocomplete(interaction) {
     }
     // no member picked yet — fall through to the full list
   }
-  const seasonAware = sub === 'gift' || sub === 'remove';
+  const seasonAware = sub === 'remove';
   const picked = seasonAware ? interaction.options.get('season')?.value : undefined;
   const seasons = !seasonAware ? [adminCfg.current_season]
     : picked != null ? [picked]
@@ -584,26 +583,6 @@ async function handleSlash(interaction, commandName) {
     if (!isAdmin(interaction.member)) return interaction.reply({ content: '<:wrong:1495666083594502174> Admin only.', ephemeral: true });
     const sub = interaction.options.getSubcommand();
 
-    if (sub === 'gift') {
-      if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can gift cards directly. Approved gifters use /cards gift.', ephemeral: true });
-      const target = interaction.options.getUser('user');
-      const monsterId = interaction.options.getString('card');
-      const qty = interaction.options.getInteger('quantity') || 1;
-      if (target.id === interaction.user.id && target.id !== process.env.OWNER_ID) {
-        return interaction.reply({ content: `<:wrong:1495666083594502174> You can't gift cards to yourself.`, ephemeral: true });
-      }
-      const giftQuota = await A.checkAdminQuota(interaction.guild.id, interaction.user.id, 'gift');
-      if (!giftQuota.ok) return interaction.reply({ content: `<:wrong:1495666083594502174> Admins can gift **${giftQuota.limit}** card per 24 hours. You can gift again <t:${giftQuota.resetsAt}:R>.`, ephemeral: true });
-      const alreadyOwned = await A.getOwnedQuantity(target.id, monsterId);
-      if (alreadyOwned > 0) {
-        return interaction.reply({ content: `<:wrong:1495666083594502174> ${target.username} already owns that card — staff gifts can't go to cards someone already has.`, ephemeral: true });
-      }
-      const result = await A.giftSticker(target.id, monsterId, qty);
-      if (result.error) return interaction.reply({ content: '<:wrong:1495666083594502174> Unknown card.', ephemeral: true });
-      await A.recordAdminAction(interaction.guild.id, interaction.user.id, 'gift', `${result.monster.name} (${RARITY_META[result.monster.rarity]?.label || result.monster.rarity}) to <@${target.id}>${qty > 1 ? ` ×${qty}` : ''}`);
-      const { embed, attachment } = buildGiftEmbed(result.monster, target, interaction.user);
-      return interaction.reply({ embeds: [embed], files: attachment ? [attachment] : [] });
-    }
     if (sub === 'remove') {
       const target = interaction.options.getUser('user');
       const monsterId = interaction.options.getString('card');
@@ -693,9 +672,9 @@ async function handleSlash(interaction, commandName) {
     }
     if (sub === 'giftlist') {
       if (interaction.user.id !== process.env.OWNER_ID) return interaction.reply({ content: '<:wrong:1495666083594502174> Only the owner can see the gifting list.', ephemeral: true });
-      const rows = await db.all('SELECT user_id, collectors FROM dropzone_gift_permissions WHERE guild_id = ?', [interaction.guild.id]);
+      const rows = await db.all('SELECT user_id FROM dropzone_gift_permissions WHERE guild_id = ?', [interaction.guild.id]);
       if (!rows.length) return interaction.reply({ content: 'Nobody is on the gifting list yet. Add someone with `/cards-admin giftpermission`.', ephemeral: true });
-      const lines = rows.map(r => `<@${r.user_id}> — Collectors: **${r.collectors ? 'yes' : 'no'}**`);
+      const lines = rows.map(r => `<@${r.user_id}>`);
       return interaction.reply({ embeds: [new EmbedBuilder().setColor(LAVENDER).setTitle('<a:gift:1552714840861179974> Card Gifting List').setDescription(lines.join('\n').slice(0, 4000)).setFooter({ text: '1 gift per 24 hours each' })], ephemeral: true });
     }
     if (sub === 'giftpermission') {
@@ -703,9 +682,8 @@ async function handleSlash(interaction, commandName) {
       const target = interaction.options.getUser('user');
       const state = interaction.options.getString('state');
       if (state === 'on') {
-        const collectors = interaction.options.getBoolean('collectors') === true;
-        await A.grantGiftPermission(interaction.guild.id, target.id, collectors);
-        return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> can now gift **1 card every 24 hours** with /cards gift. Collector cards: **${collectors ? 'allowed' : 'not allowed'}**.`);
+        await A.grantGiftPermission(interaction.guild.id, target.id);
+        return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> can now gift any card (Collector cards included) with \`/cards gift\` — 1 gift every 24 hours.`);
       }
       await A.revokeGiftPermission(interaction.guild.id, target.id);
       return interaction.reply(`<:checkmark:1495666088417956002> <@${target.id}> was removed from the gifting list.`);

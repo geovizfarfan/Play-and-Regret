@@ -324,7 +324,7 @@ const slashCommands = [
       .addIntegerOption(dzSeasonOption))
     .addSubcommand(sc => sc.setName('duplicates').setDescription('See your duplicates and how many spares of each')
       .addIntegerOption(dzSeasonOption))
-    .addSubcommand(sc => sc.setName('gift').setDescription('Approved gifters only: give a card to a member (1 per 24 hours)')
+    .addSubcommand(sc => sc.setName('gift').setDescription('Approved gifters only: give any card (including Collector cards) to a member — 1 per 24 hours')
       .addUserOption(o => o.setName('user').setDescription('Who to gift it to').setRequired(true))
       .addStringOption(o => o.setName('card').setDescription('Which card to give').setRequired(true).setAutocomplete(true))
       .addIntegerOption(dzSeasonOption))
@@ -335,11 +335,6 @@ const slashCommands = [
         { name: 'Legendary+ Catches', value: 'rare' },
       ))),
   new SlashCommandBuilder().setName('cards-admin').setDescription('Admin: Drop It Like It\'s Hot controls')
-    .addSubcommand(sc => sc.setName('gift').setDescription('Owner only: gift a card to a member — any season')
-      .addUserOption(o => o.setName('user').setDescription('Who to gift').setRequired(true))
-      .addStringOption(o => o.setName('card').setDescription('Which card').setRequired(true).setAutocomplete(true))
-      .addIntegerOption(o => o.setName('quantity').setDescription('How many (default 1)').setMinValue(1))
-      .addIntegerOption(dzSeasonOption))
     .addSubcommand(sc => sc.setName('remove').setDescription('Remove card copies from a member')
       .addUserOption(o => o.setName('user').setDescription('Who to remove from').setRequired(true))
       .addStringOption(o => o.setName('card').setDescription('Which card').setRequired(true).setAutocomplete(true))
@@ -365,12 +360,11 @@ const slashCommands = [
       .addRoleOption(o => o.setName('role').setDescription('Role to ping')))
     .addSubcommand(sc => sc.setName('spawnlog').setDescription('Owner only: see which admins spawned or gifted cards, and when'))
     .addSubcommand(sc => sc.setName('giftlist').setDescription('Owner only: see who is on the card gifting list'))
-    .addSubcommand(sc => sc.setName('giftpermission').setDescription('Owner only: add or remove someone on the card gifting list (1 gift per 24h)')
+    .addSubcommand(sc => sc.setName('giftpermission').setDescription('Owner only: approve or remove a member for /cards gift (any card, 1 gift per 24h)')
       .addUserOption(o => o.setName('user').setDescription('Which member').setRequired(true))
       .addStringOption(o => o.setName('state').setDescription('Add or remove').setRequired(true).addChoices(
         { name: 'Add', value: 'on' }, { name: 'Remove', value: 'off' },
-      ))
-      .addBooleanOption(o => o.setName('collectors').setDescription('Can they gift Collector cards? (default false)')))
+      )))
     .addSubcommand(sc => sc.setName('timer').setDescription('Time-based spawns — fires on a schedule even with no chat activity')
       .addStringOption(o => o.setName('state').setDescription('On or off').setRequired(true).addChoices(
         { name: 'On', value: 'on' }, { name: 'Off', value: 'off' },
