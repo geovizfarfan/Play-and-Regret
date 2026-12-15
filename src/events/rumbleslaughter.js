@@ -650,10 +650,13 @@ function resolveDuel(playerA, playerB, round, immuneIds = new Set()) {
   const powerA = Number(playerA.power) + getWeaponBonus(playerA.equipped_weapon_id) + (RIG_FIGHT_BONUS[playerA.rig_level] || 0);
   const powerB = Number(playerB.power) + getWeaponBonus(playerB.equipped_weapon_id) + (RIG_FIGHT_BONUS[playerB.rig_level] || 0);
 
-  const total = powerA + powerB + 20; // +20 base so zero-power players still have a chance
-  const rollA = Math.random() * total;
+  // Power is compressed (^0.3) so high-power players keep an edge but can't dominate.
+  // +1 keeps zero-power players in the fight and treats both sides equally.
+  const effA = Math.pow(Math.max(0, powerA), 0.3) + 1;
+  const effB = Math.pow(Math.max(0, powerB), 0.3) + 1;
+  const rollA = Math.random() * (effA + effB);
 
-  if (rollA <= powerA) return { winner: playerA, loser: playerB };
+  if (rollA <= effA) return { winner: playerA, loser: playerB };
   return { winner: playerB, loser: playerA };
 }
 
