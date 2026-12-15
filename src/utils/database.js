@@ -127,7 +127,7 @@ const economy = {
 
     const streak = diff < 48 * 3_600_000 ? (Number(row.daily_streak) || 0) + 1 : 1;
     const base   = 100;
-    const bonus  = Math.min(streak - 1, 29) * 25; // +25 per streak day, tops out at day 30
+    const bonus  = (streak - 1) * 25; // +25 per streak day, no cap
     const amount = base + bonus;
 
     // Streak/cooldown tracking stays local — only balance moves to Veloura now,
