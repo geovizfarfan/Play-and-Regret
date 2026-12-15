@@ -57,7 +57,7 @@ async function winnerDenyRole(channelId, member) {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const JACKPOT_TAX     = 0.10; // 10% of winnings → jackpot
-const MIN_PLAYERS     = 3;
+const MIN_PLAYERS     = 2;
 const ROUND_DELAY_MS  = 5000;
 
 const XP = {
