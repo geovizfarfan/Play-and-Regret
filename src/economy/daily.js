@@ -142,12 +142,12 @@ const STREAK_MESSAGES = {
 
 // ─── RARE CHAOS EVENTS (1% chance) ──────────────────────────────────────────
 const RARE_EVENTS = [
-  (s, a) => ({ extra: 2000, msg: `🎰 **JACKPOT UNLOCKED** <a:pray:1495665631775817778> the system glitched in your favor. **+2000 ${CURRENCY}**` }),
-  (s, a) => ({ extra: 750,  msg: `<a:pray:1495665631775817778> you were supposed to get nothing. we changed our mind. **+750 ${CURRENCY}**` }),
-  (s, a) => ({ extra: 500,  msg: `<a:hmmdevil:1495665623219306647> **CHAOS BONUS** the system glitched in your favor. temporarily. **+${a + 500} ${CURRENCY}**` }),
-  (s, a) => ({ extra: -100, msg: `<a:pray:1495665631775817778> **BETRAYAL EVENT** we took 100 sins back. you weren't using them wisely. **-100 ${CURRENCY}**` }),
+  (s, a) => ({ extra: 2000, msg: `🎰 **JACKPOT UNLOCKED** <a:pray:1495665631775817778> the system glitched in your favor. **+2000 ${CURRENCY}** <a:SINS:1522338223613804724>` }),
+  (s, a) => ({ extra: 750,  msg: `<a:pray:1495665631775817778> you were supposed to get nothing. we changed our mind. **+750 ${CURRENCY}** <a:SINS:1522338223613804724>` }),
+  (s, a) => ({ extra: 500,  msg: `<a:hmmdevil:1495665623219306647> **CHAOS BONUS** the system glitched in your favor. temporarily. **+${a + 500} ${CURRENCY}** <a:SINS:1522338223613804724>` }),
+  (s, a) => ({ extra: -100, msg: `<a:pray:1495665631775817778> **BETRAYAL EVENT** we took 100 sins back. you weren't using them wisely. **-100 ${CURRENCY}** <a:SINS:1522338223613804724>` }),
   (s, a) => ({ extra: 0,    msg: `<a:pepeclownwave84:1495665629649436672> **NULL EVENT** nothing happened. shocking, honestly.` }),
-  (s, a) => ({ extra: 300,  msg: `🩸 **CURSED BONUS** you got sins. it feels like it should cost something. it doesn't. **+${a + 300} ${CURRENCY}**` }),
+  (s, a) => ({ extra: 300,  msg: `🩸 **CURSED BONUS** you got sins. it feels like it should cost something. it doesn't. **+${a + 300} ${CURRENCY}** <a:SINS:1522338223613804724>` }),
 ];
 
 // ─── STREAK EMOJIS ────────────────────────────────────────────────────────────
@@ -172,66 +172,66 @@ function pickDailyMessage(streak, amount) {
 
 // ─── CLEANSE RESPONSE POOLS ───────────────────────────────────────────────────
 const CLEANSE_SUCCESS = [
-  (removed, cost) => `you tried to fix yourself… it almost worked 😐\n**-${removed.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}** <a:hmmdevil:1495665623219306647>`,
-  (removed, cost) => `the cleanse worked. this time. don't expect it to last. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}**`,
-  (removed, cost) => `you removed some regret. it'll come back. <a:hmmdevil:1495665623219306647> **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}**`,
-  (removed, cost) => `okay it worked. somehow. **-${removed.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}**`,
-  (removed, cost) => `cleanse successful. temporarily. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** 😐`,
-  (removed, cost) => `you fixed something. enjoy it before you ruin it again. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:pepeclownwave84:1495665629649436672>`,
-  (removed, cost) => `the regret left. briefly. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:pray:1495665631775817778>`,
+  (removed, cost) => `you tried to fix yourself… it almost worked 😐\n**-${removed.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:hmmdevil:1495665623219306647>`,
+  (removed, cost) => `the cleanse worked. this time. don't expect it to last. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (removed, cost) => `you removed some regret. it'll come back. <a:hmmdevil:1495665623219306647> **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (removed, cost) => `okay it worked. somehow. **-${removed.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (removed, cost) => `cleanse successful. temporarily. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> 😐`,
+  (removed, cost) => `you fixed something. enjoy it before you ruin it again. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:pepeclownwave84:1495665629649436672>`,
+  (removed, cost) => `the regret left. briefly. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:pray:1495665631775817778>`,
 ];
 const CLEANSE_WEAK = [
-  (removed, cost) => `that did… basically nothing <a:pray:1495665631775817778>\n**-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}**`,
-  (removed, cost) => `minor improvement. barely noticeable. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** 😐`,
-  (removed, cost) => `you paid ${cost} sins for ${removed} regret removed. I'm not doing that math for you. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}**`,
-  (removed, cost) => `weak cleanse. you deserved better. you didn't get it. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:pepeclownwave84:1495665629649436672>`,
-  (removed, cost) => `that barely scratched the surface. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:pray:1495665631775817778>`,
+  (removed, cost) => `that did… basically nothing <a:pray:1495665631775817778>\n**-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (removed, cost) => `minor improvement. barely noticeable. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> 😐`,
+  (removed, cost) => `you paid ${cost} sins for ${removed} regret removed. I'm not doing that math for you. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (removed, cost) => `weak cleanse. you deserved better. you didn't get it. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:pepeclownwave84:1495665629649436672>`,
+  (removed, cost) => `that barely scratched the surface. **-${removed.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:pray:1495665631775817778>`,
 ];
 const CLEANSE_FAIL = [
-  (cost) => `you really thought that would work? <a:pepeclownwave84:1495665629649436672>\n**regret unchanged** | **-${cost} ${CURRENCY}** <a:hmmdevil:1495665623219306647>`,
-  (cost) => `the cleanse failed. you still paid. <a:pray:1495665631775817778> **-${cost} ${CURRENCY}** | regret laughed at you.`,
-  (cost) => `nothing happened to your regret. you still lost ${cost} sins. **-${cost} ${CURRENCY}** 😐`,
-  (cost) => `clean attempt. dirty result. **-${cost} ${CURRENCY}** | regret unchanged <a:hmmdevil:1495665623219306647>`,
-  (cost) => `the system rejected your cleanse. kept your sins anyway. <a:pray:1495665631775817778> **-${cost} ${CURRENCY}**`,
-  (cost) => `failed. obviously. **-${cost} ${CURRENCY}** | regret is fine. you're not. <a:pepeclownwave84:1495665629649436672>`,
+  (cost) => `you really thought that would work? <a:pepeclownwave84:1495665629649436672>\n**regret unchanged** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:hmmdevil:1495665623219306647>`,
+  (cost) => `the cleanse failed. you still paid. <a:pray:1495665631775817778> **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> | regret laughed at you.`,
+  (cost) => `nothing happened to your regret. you still lost ${cost} sins. **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> 😐`,
+  (cost) => `clean attempt. dirty result. **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> | regret unchanged <a:hmmdevil:1495665623219306647>`,
+  (cost) => `the system rejected your cleanse. kept your sins anyway. <a:pray:1495665631775817778> **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (cost) => `failed. obviously. **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> | regret is fine. you're not. <a:pepeclownwave84:1495665629649436672>`,
 ];
 const CLEANSE_BACKFIRE = [
-  (gained, cost) => `you made it worse. impressive <a:hmmdevil:1495665623219306647>\n**+${gained.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}**`,
-  (gained, cost) => `the cleanse backfired. it added regret. of course it did. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:hmmdevil:1495665623219306647>`,
-  (gained, cost) => `you tried to cleanse and made it worse. <a:pray:1495665631775817778> **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}**`,
-  (gained, cost) => `congratulations on making everything worse. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** 🩸`,
-  (gained, cost) => `the regret fought back. and won. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:hmmdevil:1495665623219306647>`,
-  (gained, cost) => `you pushed it and it pushed back harder. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:pray:1495665631775817778>`,
+  (gained, cost) => `you made it worse. impressive <a:hmmdevil:1495665623219306647>\n**+${gained.toLocaleString()} regret** <a:pray:1495665631775817778> | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (gained, cost) => `the cleanse backfired. it added regret. of course it did. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:hmmdevil:1495665623219306647>`,
+  (gained, cost) => `you tried to cleanse and made it worse. <a:pray:1495665631775817778> **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724>`,
+  (gained, cost) => `congratulations on making everything worse. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> 🩸`,
+  (gained, cost) => `the regret fought back. and won. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:hmmdevil:1495665623219306647>`,
+  (gained, cost) => `you pushed it and it pushed back harder. **+${gained.toLocaleString()} regret** | **-${cost} ${CURRENCY}** <a:SINS:1522338223613804724> <a:pray:1495665631775817778>`,
 ];
 
 // ─── CONFESS RESPONSE POOLS ───────────────────────────────────────────────────
 const CONFESS_JACKPOT = [
-  (sins, reg) => `you admitted everything… and got rewarded?? <a:pray:1495665631775817778>\n**+${sins.toLocaleString()} ${CURRENCY}** <a:hmmdevil:1495665623219306647> | **-${reg.toLocaleString()} regret**`,
-  (sins, reg) => `the universe felt bad for you. temporarily. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** 🎰`,
-  (sins, reg) => `jackpot confess. rare. you don't deserve it. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
+  (sins, reg) => `you admitted everything… and got rewarded?? <a:pray:1495665631775817778>\n**+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> <a:hmmdevil:1495665623219306647> | **-${reg.toLocaleString()} regret**`,
+  (sins, reg) => `the universe felt bad for you. temporarily. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** 🎰`,
+  (sins, reg) => `jackpot confess. rare. you don't deserve it. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
 ];
 const CONFESS_TRADE = [
-  (sins, reg) => `you dumped your guilt onto someone else <a:hmmdevil:1495665623219306647>\n**+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret**`,
-  (sins, reg) => `fair trade. sort of. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** 😐`,
-  (sins, reg) => `regret converted to sins. don't ask how. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
-  (sins, reg) => `you confessed. something shifted. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
-  (sins, reg) => `guilt traded. profit made. briefly. **+${sins.toLocaleString()} ${CURRENCY}** | **-${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
+  (sins, reg) => `you dumped your guilt onto someone else <a:hmmdevil:1495665623219306647>\n**+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret**`,
+  (sins, reg) => `fair trade. sort of. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** 😐`,
+  (sins, reg) => `regret converted to sins. don't ask how. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
+  (sins, reg) => `you confessed. something shifted. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
+  (sins, reg) => `guilt traded. profit made. briefly. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **-${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
 ];
 const CONFESS_NEUTRAL = [
-  (sins, reg) => `that changed… something. not sure what <a:pepeclownwave84:1495665629649436672>\n**+${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret**`,
-  (sins, reg) => `weird swap. nothing useful happened. **+${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** 😐`,
-  (sins, reg) => `you got sins AND more regret. congrats? **+${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
-  (sins, reg) => `the system is confused. so are you. **+${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
+  (sins, reg) => `that changed… something. not sure what <a:pepeclownwave84:1495665629649436672>\n**+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret**`,
+  (sins, reg) => `weird swap. nothing useful happened. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** 😐`,
+  (sins, reg) => `you got sins AND more regret. congrats? **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
+  (sins, reg) => `the system is confused. so are you. **+${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
 ];
 const CONFESS_PUNISHMENT = [
-  (sins, reg) => `you should've kept that to yourself <a:pray:1495665631775817778>\n**-${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret**`,
-  (sins, reg) => `confessing made it worse. naturally. **-${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
-  (sins, reg) => `the confession backfired. you lost sins AND gained regret. **-${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
-  (sins, reg) => `you told the truth. the truth punished you. **-${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** 😐`,
-  (sins, reg) => `bad confession. worse outcome. **-${sins.toLocaleString()} ${CURRENCY}** | **+${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
+  (sins, reg) => `you should've kept that to yourself <a:pray:1495665631775817778>\n**-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret**`,
+  (sins, reg) => `confessing made it worse. naturally. **-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** <a:hmmdevil:1495665623219306647>`,
+  (sins, reg) => `the confession backfired. you lost sins AND gained regret. **-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** <a:pray:1495665631775817778>`,
+  (sins, reg) => `you told the truth. the truth punished you. **-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** 😐`,
+  (sins, reg) => `bad confession. worse outcome. **-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724> | **+${reg.toLocaleString()} regret** <a:pepeclownwave84:1495665629649436672>`,
 ];
 // Each takes the sins actually lost (0 if the member had none to lose).
-const disasterLoss = (sins) => sins > 0 ? `**-${sins.toLocaleString()} ${CURRENCY}**` : `**no ${CURRENCY} to lose**`;
+const disasterLoss = (sins) => sins > 0 ? `**-${sins.toLocaleString()} ${CURRENCY}** <a:SINS:1522338223613804724>` : `**no ${CURRENCY} to lose**`;
 const CONFESS_DISASTER = [
   (sins) => `you confessed… loudly. everyone heard <a:hmmdevil:1495665623219306647>\n${disasterLoss(sins)} <a:pray:1495665631775817778> | **+1000 regret**`,
   (sins) => `full disaster. everything went wrong. 🩸 ${disasterLoss(sins)} | **+1000 regret**`,
@@ -306,7 +306,7 @@ async function handleCleanse(guildId, userId, username, replyFn) {
   const bal  = await guildEconomy.getBalance(guildId, userId);
   if (bal < COST) {
     return replyFn({ embeds: [new EmbedBuilder().setColor('#2B0057')
-      .setDescription(`<:wrong:1495666083594502174> you need **${COST} sins** to cleanse.\nyou don't even have enough to try to fix yourself. <a:pray:1495665631775817778>`)
+      .setDescription(`<:wrong:1495666083594502174> you need **${COST} sins** <a:SINS:1522338223613804724> to cleanse.\nyou don't even have enough to try to fix yourself. <a:pray:1495665631775817778>`)
     ]});
   }
 
@@ -359,11 +359,11 @@ async function handleCleanse(guildId, userId, username, replyFn) {
 
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle('😬 /cleanse — control attempt')
+    .setTitle('<:sinners:1563284223547281459> Cleanse')
     .setDescription(description)
     .addFields(
-      { name: '<a:hmmdevil:1495665623219306647> sins',   value: newBalance.toLocaleString(), inline: true },
-      { name: '<a:pray:1495665631775817778> regret', value: newRegret.toLocaleString(),  inline: true },
+      { name: '<a:SINS:1522338223613804724> Sins',   value: newBalance.toLocaleString(), inline: true },
+      { name: '<a:pray:1495665631775817778> Regret', value: newRegret.toLocaleString(),  inline: true },
     )
     .setFooter({ text: 'cooldown: 12h • you can try again. it might not help.' });
 
@@ -452,11 +452,11 @@ async function handleConfess(guildId, userId, username, replyFn) {
 
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle('<a:hmmdevil:1495665623219306647> /confess — chaos gamble')
+    .setTitle('<:sinners:1563284223547281459> Confess')
     .setDescription(description)
     .addFields(
-      { name: '<a:hmmdevil:1495665623219306647> sins',   value: newBalance.toLocaleString(), inline: true },
-      { name: '<a:pray:1495665631775817778> regret', value: newRegret.toLocaleString(),  inline: true },
+      { name: '<a:SINS:1522338223613804724> Sins',   value: newBalance.toLocaleString(), inline: true },
+      { name: '<a:pray:1495665631775817778> Regret', value: newRegret.toLocaleString(),  inline: true },
     )
     .setFooter({ text: 'cooldown: 6h • /cleanse to attempt damage control (won\'t help)' });
 
