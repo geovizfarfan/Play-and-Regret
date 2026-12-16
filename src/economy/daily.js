@@ -289,6 +289,30 @@ async function handleDaily(guildId, userId, username, replyFn) {
   return replyFn({ embeds: [embed] });
 }
 
+// ─── RESULT TEXT HELPERS (cleanse / confess) ─────────────────────────────────
+// The embed title carries the numbers, so strip them from the joke text.
+function cleanResultText(text, stripSins) {
+  let t = String(text)
+    .replace(/\*\*[+-][\d,]+ regret\*\*(?: <a:\w+:\d+>)?/g, '')
+    .replace(/\*\*regret unchanged\*\*(?: <a:\w+:\d+>)?/g, '');
+  if (stripSins) {
+    t = t.replace(/\*\*[+-][\d,]+ sins\*\* <a:SINS:\d+>(?: <a:\w+:\d+>)?/g, '')
+         .replace(/\*\*no sins to lose\*\*/g, '');
+  }
+  t = t.replace(/(^|\n)[ \t]*\|[ \t]*/g, '$1').replace(/[ \t]*\|[ \t]*(?=\n|$)/g, '').replace(/[ \t]*\|[ \t]*/g, stripSins ? ' ' : ' · ');
+  return t.split('\n').map(l => l.trim()).filter(Boolean).join('\n').trim();
+}
+
+const CLEANSE_FOOTERS = [
+  "psst. /confess is free. what's the worst that could happen.",
+  "still full of regret? /confess costs nothing. emotionally it costs everything.",
+  "feeling guilty? /confess. the bot is listening. judging, but listening.",
+  "your regret won't confess itself. /confess",
+  "can't afford another cleanse? /confess is free. allegedly.",
+  "pro tip: confessing is free. the consequences aren't. /confess",
+  "go touch grass. or /confess. either works.",
+];
+
 // ─── CLEANSE COMMAND ──────────────────────────────────────────────────────────
 async function handleCleanse(guildId, userId, username, replyFn) {
   await economy.getUser(userId, username);
@@ -327,18 +351,20 @@ async function handleCleanse(guildId, userId, username, replyFn) {
   const successPenalty = Math.min(0.30, currentRegret / 50_000);
   const roll = Math.random();
 
-  let description, color;
+  let description, color, regretDelta = 0;
 
   if (roll < Math.max(0.10, 0.50 - successPenalty)) {
     // Full success
     const removed = Math.floor(currentRegret * (0.4 + Math.random() * 0.3));
     await economy.addRegret(userId, -removed);
+    regretDelta = -removed;
     description = pick(CLEANSE_SUCCESS)(removed, COST);
     color = '#C9B1FF';
   } else if (roll < Math.max(0.20, 0.70 - successPenalty)) {
     // Weak success
     const removed = Math.floor(currentRegret * (0.05 + Math.random() * 0.10));
     await economy.addRegret(userId, -removed);
+    regretDelta = -removed;
     description = pick(CLEANSE_WEAK)(removed, COST);
     color = '#9B6DFF';
   } else if (roll < Math.max(0.40, 0.90 - successPenalty)) {
@@ -349,6 +375,7 @@ async function handleCleanse(guildId, userId, username, replyFn) {
     // Backfire
     const gained = Math.floor(200 + Math.random() * 400);
     await economy.addRegret(userId, gained);
+    regretDelta = gained;
     description = pick(CLEANSE_BACKFIRE)(gained, COST);
     color = '#4B0082';
   }
@@ -360,15 +387,21 @@ async function handleCleanse(guildId, userId, username, replyFn) {
   const newRegret  = await economy.getRegret(userId);
   const newBalance = await guildEconomy.getBalance(guildId, userId);
 
+  const nextTs = Math.floor((Date.now() + CLEANSE_COOLDOWN_MS) / 1000);
+  const title  = regretDelta < 0 ? `-${Math.abs(regretDelta).toLocaleString()} regret`
+               : regretDelta > 0 ? `+${regretDelta.toLocaleString()} regret`
+               : 'No change';
+
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle('<:sinners:1563284223547281459> Cleanse')
-    .setDescription(description)
+    .setTitle(`<:sinners:1563284223547281459> ${title}`)
+    .setDescription(cleanResultText(description, false))
     .addFields(
       { name: '<a:SINS:1522338223613804724> Sins',   value: newBalance.toLocaleString(), inline: true },
       { name: '<a:pray:1495665631775817778> Regret', value: newRegret.toLocaleString(),  inline: true },
+      { name: '<a:RojasClock:1511506715453947904> Next cleanse', value: `<t:${nextTs}:f> (<t:${nextTs}:R>)`, inline: true },
     )
-    .setFooter({ text: 'cooldown: 12h • you can try again. it might not help.' });
+    .setFooter({ text: pick(CLEANSE_FOOTERS) });
 
   return replyFn({ embeds: [embed] });
 }
@@ -402,7 +435,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
   const chaosBonus = Math.min(0.25, currentRegret / 20_000);
   const roll = Math.random();
 
-  let description, color;
+  let description, color, sinDelta = 0, regretDelta = 0;
 
   if (roll < 0.07) {
     // Jackpot (rare)
@@ -410,6 +443,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
     const regRemoved = Math.floor(currentRegret * 0.4);
     await guildEconomy.addFunds(guildId, userId, username, sinGain, 'Confess jackpot');
     await economy.addRegret(userId, -regRemoved);
+    sinDelta = sinGain; regretDelta = -regRemoved;
     description = pick(CONFESS_JACKPOT)(sinGain, regRemoved);
     color = '#C9B1FF';
   } else if (roll < 0.07 + Math.max(0.20, 0.38 - chaosBonus)) {
@@ -418,6 +452,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
     const regRemoved = Math.floor(sinGain * (0.8 + Math.random() * 0.4));
     await guildEconomy.addFunds(guildId, userId, username, sinGain, 'Confess trade');
     await economy.addRegret(userId, -Math.min(regRemoved, currentRegret));
+    sinDelta = sinGain; regretDelta = -Math.min(regRemoved, currentRegret);
     description = pick(CONFESS_TRADE)(sinGain, Math.min(regRemoved, currentRegret));
     color = '#C9B1FF';
   } else if (roll < 0.60 - chaosBonus) {
@@ -426,6 +461,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
     const regGain  = Math.floor(100 + Math.random() * 200);
     await guildEconomy.addFunds(guildId, userId, username, sinGain, 'Confess neutral');
     await economy.addRegret(userId, regGain);
+    sinDelta = sinGain; regretDelta = regGain;
     description = pick(CONFESS_NEUTRAL)(sinGain, regGain);
     color = '#9B6DFF';
   } else if (roll < 0.85) {
@@ -435,6 +471,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
     const actualLoss = Math.min(sinLoss, currentBal);
     if (actualLoss > 0) await guildEconomy.removeFunds(guildId, userId, username, actualLoss, 'Confess punishment');
     await economy.addRegret(userId, regGain);
+    sinDelta = -actualLoss; regretDelta = regGain;
     description = pick(CONFESS_PUNISHMENT)(actualLoss, regGain);
     color = '#7B2FBE';
   } else {
@@ -442,6 +479,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
     const sinLoss = Math.max(0, Math.floor(Number(currentBal) * CONFESS_DISASTER_LOSS_PCT));
     if (sinLoss > 0) await guildEconomy.removeFunds(guildId, userId, username, sinLoss, 'Confess disaster');
     await economy.addRegret(userId, 1000);
+    sinDelta = -sinLoss; regretDelta = 1000;
     description = pick(CONFESS_DISASTER)(sinLoss);
     color = '#4B0082';
   }
@@ -453,15 +491,22 @@ async function handleConfess(guildId, userId, username, replyFn) {
   const newRegret  = await economy.getRegret(userId);
   const newBalance = await guildEconomy.getBalance(guildId, userId);
 
+  const nextTs = Math.floor((Date.now() + CONFESS_COOLDOWN_MS) / 1000);
+  const parts = [];
+  if (sinDelta !== 0) parts.push(`${sinDelta > 0 ? '+' : '-'}${Math.abs(sinDelta).toLocaleString()} sins <a:SINS:1522338223613804724>`);
+  if (regretDelta !== 0) parts.push(`${regretDelta > 0 ? '+' : '-'}${Math.abs(regretDelta).toLocaleString()} regret`);
+  const title = parts.join(' · ') || 'No change';
+
   const embed = new EmbedBuilder()
     .setColor(color)
-    .setTitle('<:sinners:1563284223547281459> Confess')
-    .setDescription(description)
+    .setTitle(`<:sinners:1563284223547281459> ${title}`)
+    .setDescription(cleanResultText(description, true))
     .addFields(
       { name: '<a:SINS:1522338223613804724> Sins',   value: newBalance.toLocaleString(), inline: true },
       { name: '<a:pray:1495665631775817778> Regret', value: newRegret.toLocaleString(),  inline: true },
+      { name: '<a:RojasClock:1511506715453947904> Next confess', value: `<t:${nextTs}:f> (<t:${nextTs}:R>)`, inline: true },
     )
-    .setFooter({ text: 'cooldown: 6h • /cleanse to attempt damage control (won\'t help)' });
+    .setFooter({ text: '/cleanse to attempt damage control (won\'t help)' });
 
   return replyFn({ embeds: [embed] });
 }
