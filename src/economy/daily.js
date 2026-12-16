@@ -303,6 +303,17 @@ function cleanResultText(text, stripSins) {
   return t.split('\n').map(l => l.trim()).filter(Boolean).join('\n').trim();
 }
 
+const CONFESS_FOOTERS = [
+  "/cleanse to attempt damage control (won't help)",
+  "regret still high? /cleanse. 200 sins. no promises.",
+  "/cleanse exists. it costs 200 sins. it might even work.",
+  "feeling dirty? /cleanse. feeling richer? don't.",
+  "want to undo this? /cleanse. (you can't. but pay anyway.)",
+  "damage control is /cleanse. it's a coin flip with feelings.",
+  "the regret is yours now. /cleanse can try to take it. for a fee.",
+  "/cleanse: pay 200 sins to maybe feel better. what a deal.",
+];
+
 const CLEANSE_FOOTERS = [
   "psst. /confess is free. what's the worst that could happen.",
   "still full of regret? /confess costs nothing. emotionally it costs everything.",
@@ -311,6 +322,24 @@ const CLEANSE_FOOTERS = [
   "can't afford another cleanse? /confess is free. allegedly.",
   "pro tip: confessing is free. the consequences aren't. /confess",
   "go touch grass. or /confess. either works.",
+  "cleanse is for cowards. real ones /confess.",
+  "you have secrets. the bot has a /confess command. do the math.",
+  "the regret isn't going anywhere. but you could /confess about it.",
+  "therapy is expensive. /confess is free. results may vary. violently.",
+  "get it off your chest. /confess. no refunds on emotions.",
+  "you paid 200 sins to feel this. /confess is free. just saying.",
+  "/confess. it's free. what could possibly go wrong. (a lot.)",
+  "your regret called. it wants you to /confess.",
+  "be brave. /confess. the bot has seen worse.",
+  "a wise person once said /confess. that person was lying but do it anyway.",
+  "cleanse failed? maybe the real cleanse was the /confess we made along the way.",
+  "the confession booth is open. it's the chat. /confess",
+  "you could keep that regret to yourself. or you could /confess and make it everyone's problem.",
+  "risk it for the biscuit. /confess.",
+  "your sins are showing. /confess to make it worse.",
+  "no one's judging. (everyone is judging.) /confess",
+  "the secret to a clean conscience is lying. second best is /confess.",
+  "gambling addicts hate this one trick: /confess.",
 ];
 
 // ─── CLEANSE COMMAND ──────────────────────────────────────────────────────────
@@ -506,7 +535,7 @@ async function handleConfess(guildId, userId, username, replyFn) {
       { name: '<a:pray:1495665631775817778> Regret', value: newRegret.toLocaleString(),  inline: true },
       { name: '<a:RojasClock:1511506715453947904> Next confess', value: `<t:${nextTs}:f> (<t:${nextTs}:R>)`, inline: true },
     )
-    .setFooter({ text: '/cleanse to attempt damage control (won\'t help)' });
+    .setFooter({ text: pick(CONFESS_FOOTERS) });
 
   return replyFn({ embeds: [embed] });
 }
