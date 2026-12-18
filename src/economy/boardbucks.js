@@ -17,6 +17,32 @@ const BEG_COOLDOWN = 60 * 60 * 1000; // 1 hour
 // 4 outcomes: paid, ignored, backfire, jackpot pity
 // Each pool: (amount, regain) => string
 
+// ─── BEG RESULT HELPERS ──────────────────────────────────────────────────────
+// The embed title carries the numbers, so strip them from the joke text.
+function cleanBegText(text) {
+  let t = String(text)
+    .replace(/\*\*[+-]\d+ sins\*\*/g, '')
+    .replace(/\*{0,2}\+\d+ regret\*{0,2}/g, '')
+    .replace(/\*\*regret\*\*/g, '');
+  t = t.replace(/[ \t]+\./g, '.').replace(/([^\x00-\x7F]|>)\./gu, '$1').replace(/\.(\s*\.)+/g, '.').replace(/[ \t]{2,}/g, ' ');
+  return t.split('\n').map(l => l.trim().replace(/^\.\s*/, '')).filter(Boolean).join('\n').trim();
+}
+
+const BEG_FOOTERS = [
+  "this is embarrassing for everyone",
+  "begging is free. dignity isn't.",
+  "try again in an hour. the shame will have healed. maybe.",
+  "have you considered a job. no? okay. /beg again later.",
+  "somewhere a stranger is judging you. quietly. respectfully.",
+  "your wallet called. it said please stop.",
+  "a real hustler would /daily first. just saying.",
+  "regret too high? /confess. it's free. allegedly.",
+  "the cup is empty. the dignity is emptier.",
+  "come back in an hour. bring a sadder face.",
+  "begging builds character. bad character.",
+  "pro tip: don't make eye contact.",
+];
+
 const BEG_PAID = [
   (a, r) => `they showed up. they begged. they got paid. barely. **+${a} sins** 😐`,
   (a, r) => `the audacity was loud enough to work. **+${a} sins** 💸`,
@@ -51,7 +77,7 @@ const BEG_PAID = [
 ];
 
 const BEG_IGNORED = [
-  (a, r) => `nobody came. <a:pray:1495665631775817778> **+0 sins** +${r} regret for trying.`,
+  (a, r) => `nobody came. <a:pray:1495665631775817778> better luck next time.`,
   (a, r) => `the bot looked at you. then looked away. **+0 sins** 😐 +${r} regret.`,
   (a, r) => `you begged into the void. the void said no. **+0 sins** +${r} regret <a:pray:1495665631775817778>`,
   (a, r) => `your begging was reviewed and rejected. **+0 sins** +${r} regret 🤡`,
@@ -92,10 +118,10 @@ const BEG_BACKFIRE = [
 ];
 
 const BEG_JACKPOT = [
-  (a, r) => `someone felt DEEPLY bad for you. **+${a} sins** 💸 but also **+${r} regret**. mixed feelings.`,
+  (a, r) => `someone felt DEEPLY bad for you. **+${a} sins** 💸 mixed feelings.`,
   (a, r) => `pity jackpot unlocked. **+${a} sins** 🎰 **+${r} regret**. they feel weird about it.`,
   (a, r) => `the big pity hit. **+${a} sins** 😬 **+${r} regret**. don't make eye contact.`,
-  (a, r) => `you looked so pathetic someone gave you **${a} sins**. **+${r} regret** for the image. <a:pray:1495665631775817778>`,
+  (a, r) => `you looked so pathetic someone gave you **${a} sins**. for the image. <a:pray:1495665631775817778>`,
   (a, r) => `rare pity event triggered. **+${a} sins** <a:dice_roll:1507764402013868154> **+${r} regret**. you won but you lost.`,
   (a, r) => `someone had a moment of weakness. you got **${a} sins** out of it. **+${r} regret** 😈`,
   (a, r) => `big bag. big shame. **+${a} sins** 💸 **+${r} regret**. was it worth it? probably.`,
@@ -410,12 +436,27 @@ the shame is still fresh. <a:pray:1495665631775817778>`)
       color = '#C9B1FF';
     }
 
-    return message.channel.send({ embeds: [
+    const newBalance = await guildEconomy.getBalance(guildId, userId);
+    const newRegret  = await economy.getRegret(userId);
+    const nextTs     = Math.floor((now + BEG_COOLDOWN) / 1000);
+    // paid/jackpot gain sins; backfire loses sins; ignored changes only regret
+    const sinSigned  = (roll < 0.55 || roll >= 0.90) ? sinDelta : (roll >= 0.75 ? -sinDelta : 0);
+    const parts = [];
+    if (sinSigned !== 0) parts.push(`${sinSigned > 0 ? '+' : '-'}${Math.abs(sinSigned).toLocaleString()} sins <a:SINS:1522338223613804724>`);
+    if (regretDelta !== 0) parts.push(`+${regretDelta.toLocaleString()} regret`);
+    const title = parts.join(' · ') || 'No change';
+
+    return message.reply({ embeds: [
       new EmbedBuilder()
         .setColor(color)
-        .setTitle(`<a:purplesparkle:1479210541691175054> ${username} is begging <a:beg:1479250632610418850>`)
-        .setDescription(description)
-        .setFooter({ text: 'cooldown: 1h • this is embarrassing for everyone' })
+        .setTitle(`<:sinners:1563284223547281459> ${title}`)
+        .setDescription(cleanBegText(description))
+        .addFields(
+          { name: '<a:SINS:1522338223613804724> Sins',   value: Number(newBalance).toLocaleString(), inline: true },
+          { name: '<a:pray:1495665631775817778> Regret', value: Number(newRegret).toLocaleString(), inline: true },
+          { name: '<a:RojasClock:1511506715453947904> Next beg', value: `<t:${nextTs}:f> (<t:${nextTs}:R>)`, inline: true },
+        )
+        .setFooter({ text: pick(BEG_FOOTERS) })
     ]});
   },
 
